@@ -5,6 +5,8 @@ import { useEffect, useRef } from "react";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import { useDeviceTier } from "@/hooks/useDeviceTier";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { HoloFace } from "@/components/holo/HoloFace";
+import type { HoloPersona } from "@/lib/holo/personas";
 import { DEFAULT_THEME } from "@/lib/orb/themes";
 import type { OrbState, OrbTheme, VolumeSource } from "@/lib/orb/types";
 import { Orb } from "./Orb";
@@ -15,6 +17,8 @@ export interface OrbCanvasProps {
   volumes: VolumeSource;
   theme?: OrbTheme;
   onActivate?: () => void;
+  /** When set, a hologram face replaces the orb. */
+  persona?: HoloPersona | null;
   /** Called about once per second with the measured frame rate. */
   onFps?: (fps: number) => void;
 }
@@ -61,6 +65,7 @@ export default function OrbCanvas({
   theme = DEFAULT_THEME,
   onActivate,
   onFps,
+  persona,
 }: OrbCanvasProps) {
   const tier = useDeviceTier();
   const reducedMotion = useReducedMotion();
@@ -76,14 +81,26 @@ export default function OrbCanvas({
       <ResponsiveCamera />
       {onFps && <FpsProbe onFps={onFps} />}
       <Starfield count={low ? 450 : 1200} color={theme.rim} reducedMotion={reducedMotion} />
-      <Orb
-        state={state}
-        volumes={volumes}
-        theme={theme}
-        quality={tier}
-        reducedMotion={reducedMotion}
-        onActivate={onActivate}
-      />
+      {persona ? (
+        <HoloFace
+          persona={persona}
+          state={state}
+          volumes={volumes}
+          theme={theme}
+          quality={tier}
+          reducedMotion={reducedMotion}
+          onActivate={onActivate}
+        />
+      ) : (
+        <Orb
+          state={state}
+          volumes={volumes}
+          theme={theme}
+          quality={tier}
+          reducedMotion={reducedMotion}
+          onActivate={onActivate}
+        />
+      )}
       <EffectComposer multisampling={low ? 0 : 4}>
         <Bloom
           mipmapBlur

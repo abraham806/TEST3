@@ -1,11 +1,21 @@
 "use client";
 
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import OrbStage from "@/components/orb/OrbStage";
 import { useSimulatedVolumes } from "@/hooks/useSimulatedVolumes";
+import { PERSONAS, type PersonaGender } from "@/lib/holo/personas";
 import { ORB_STATE_LABELS } from "@/lib/orb/presets";
 import type { OrbState } from "@/lib/orb/types";
+
+function noopSubscribe() {
+  return () => {};
+}
+
+function readFaceParam(): PersonaGender | null {
+  const f = new URLSearchParams(window.location.search).get("face");
+  return f === "female" || f === "male" ? f : null;
+}
 
 const STATES: OrbState[] = ["idle", "listening", "thinking", "speaking"];
 
@@ -51,6 +61,8 @@ export default function OrbLab() {
   const [output, setOutput] = useState(0.6);
   const [fps, setFps] = useState<number | null>(null);
   const [open, setOpen] = useState(true);
+  // /lab?face=female or /lab?face=male previews the hologram instead of the orb.
+  const face = useSyncExternalStore(noopSubscribe, readFaceParam, () => null);
 
   const volumes = useSimulatedVolumes({ state, auto, input, output });
 
@@ -60,7 +72,13 @@ export default function OrbLab() {
     <MotionConfig reducedMotion="user">
     <main className="relative h-dvh w-full overflow-hidden bg-[#01040a] text-cyan-50">
       <div className="absolute inset-0">
-        <OrbStage state={state} volumes={volumes} onActivate={cycleState} onFps={setFps} />
+        <OrbStage
+          state={state}
+          volumes={volumes}
+          persona={face ? PERSONAS[face] : null}
+          onActivate={cycleState}
+          onFps={setFps}
+        />
       </div>
 
       <header className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-5 sm:p-8">

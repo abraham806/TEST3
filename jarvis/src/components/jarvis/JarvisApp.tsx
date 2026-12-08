@@ -2,9 +2,10 @@
 
 import { ConversationProvider } from "@elevenlabs/react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import OrbStage from "@/components/orb/OrbStage";
 import { useJarvis } from "@/hooks/useJarvis";
+import { PERSONAS, type PersonaGender } from "@/lib/holo/personas";
 import { HistoryPanel } from "./HistoryPanel";
 import { CloseIcon, HangUpIcon, HistoryIcon, MicIcon, MicOffIcon } from "./icons";
 import { StatusIndicator } from "./StatusIndicator";
@@ -17,6 +18,21 @@ function JarvisInterface() {
   const jarvis = useJarvis();
   const [historyOpen, setHistoryOpen] = useState(false);
   const closeHistory = useCallback(() => setHistoryOpen(false), []);
+  const [gender, setGender] = useState<PersonaGender | null>(null);
+
+  // The face follows the gender of the agent's ElevenLabs voice.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/persona")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { gender?: string } | null) => {
+        if (!cancelled) setGender(d?.gender === "male" ? "male" : "female");
+      })
+      .catch(() => !cancelled && setGender("female"));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const { appStatus, connected, start } = jarvis;
   const canStart = !connected && appStatus !== "connecting";
 
@@ -26,6 +42,7 @@ function JarvisInterface() {
         <OrbStage
           state={jarvis.orbState}
           volumes={jarvis.volumes}
+          persona={gender ? PERSONAS[gender] : null}
           onActivate={canStart ? start : undefined}
         />
       </div>
@@ -70,7 +87,7 @@ function JarvisInterface() {
             transition={{ duration: 0.6, delay: 0.4 }}
             className="hud-label pointer-events-none absolute inset-x-0 top-[40%] mt-[32vw] text-center sm:top-1/2 sm:mt-[26vh]"
           >
-            Touchez l&apos;orbe pour parler
+            Touchez l&apos;hologramme pour parler
           </motion.p>
         )}
       </AnimatePresence>
