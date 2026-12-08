@@ -3,7 +3,8 @@ import { isValidSession, SESSION_COOKIE } from "@/lib/server/auth";
 
 /**
  * Password gate: every page and API route requires a valid session cookie,
- * except the login page and the login endpoint themselves.
+ * except the login page, the login endpoint and the agent tool webhooks
+ * (those check their own shared secret).
  */
 export async function proxy(request: NextRequest) {
   const ok = await isValidSession(request.cookies.get(SESSION_COOKIE)?.value);
@@ -22,5 +23,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|api/login|_next/static|_next/image|favicon.ico|robots.txt).*)"],
+  matcher: ["/((?!login|api/login|api/tools|_next/static|_next/image|favicon.ico|robots.txt).*)"],
 };

@@ -17,7 +17,7 @@ export const MIC_ERRORS = {
   generic: "Impossible d'accéder au micro.",
 };
 
-export const CONNECTION_LOST = "Connexion perdue avec l'agent. Touchez l'orbe pour relancer.";
+export const CONNECTION_LOST = "Connexion perdue avec l'agent. Touchez l'hologramme pour relancer.";
 export const NETWORK_ERROR = "Impossible de joindre le serveur. Vérifiez votre connexion.";
 
 /** Turns an SDK error / disconnect message into a clear French message. */
