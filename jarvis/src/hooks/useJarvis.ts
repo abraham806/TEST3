@@ -43,7 +43,7 @@ export function useJarvis() {
     const id = `${role}-${m.event_id}`;
     setMessages((prev) => {
       const i = prev.findIndex((p) => p.id === id);
-      if (i === -1) return [...prev, { id, role, text, at: Date.now() }];
+      if (i === -1) return [...prev, { id, role, kind: "speech", text, at: Date.now() }];
       const next = prev.slice();
       next[i] = { ...next[i], text };
       return next;
@@ -51,8 +51,36 @@ export function useJarvis() {
     setAwaitingReply(role === "user");
   }, []);
 
+  const addMessage = useCallback((m: Omit<Transcript, "id" | "at">) => {
+    const entry: Transcript = { ...m, id: `${m.kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, at: Date.now() };
+    setMessages((prev) => [...prev, entry]);
+    return entry;
+  }, []);
+
+  // Agent tool: show written content (code, links, plans) in the chat.
+  const clientTools = useMemo(
+    () => ({
+      afficher_ecran: (params: Record<string, unknown>) => {
+        const contenu = typeof params.contenu === "string" ? params.contenu : "";
+        const titre = typeof params.titre === "string" ? params.titre : undefined;
+        if (contenu.trim()) addMessage({ role: "agent", kind: "card", text: contenu, title: titre });
+        return "Affiché à l'écran.";
+      },
+    }),
+    [addMessage],
+  );
+
+  // Actions requested before the session is connected run once it is.
+  const pendingRef = useRef<(() => void | Promise<void>)[]>([]);
+
   const conversation = useConversation({
-    onConnect: () => setError(null),
+    clientTools,
+    onConnect: () => {
+      setError(null);
+      const queued = pendingRef.current.splice(0);
+      // Give the agent a moment to send its greeting first.
+      if (queued.length) window.setTimeout(() => queued.forEach((run) => void run()), 600);
+    },
     onMessage,
     onModeChange: ({ mode }) => {
       if (mode === "speaking") setAwaitingReply(false);
@@ -147,8 +175,60 @@ export function useJarvis() {
   }, [starting, status, startSession, router]);
 
   const stop = useCallback(() => {
+    pendingRef.current = [];
     endSession();
   }, [endSession]);
+
+  // Runs now if connected, otherwise starts a session and runs on connect.
+  const whenConnected = useCallback(
+    (run: () => void | Promise<void>) => {
+      if (convRef.current.status === "connected") void run();
+      else {
+        pendingRef.current.push(run);
+        void start();
+      }
+    },
+    [start],
+  );
+
+  /** Sends a written message (text, links, pasted code) to the agent. */
+  const sendText = useCallback(
+    (text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      addMessage({ role: "user", kind: "typed", text: clean });
+      setAwaitingReply(true);
+      whenConnected(() => convRef.current.sendUserMessage(clean));
+    },
+    [addMessage, whenConnected],
+  );
+
+  /** Uploads files (images, PDF, text) and sends them with an optional message. */
+  const sendFiles = useCallback(
+    (files: File[], text: string) => {
+      if (!files.length) return sendText(text);
+      const clean = text.trim();
+      addMessage({ role: "user", kind: "typed", text: clean, files: files.map((f) => f.name) });
+      setAwaitingReply(true);
+      whenConnected(async () => {
+        try {
+          const ids: string[] = [];
+          for (const f of files) ids.push((await convRef.current.uploadFile(f)).fileId);
+          convRef.current.sendMultimodalMessage({
+            text: clean || "Voici le(s) fichier(s) joint(s). Analyse-les.",
+            fileIds: ids,
+          });
+        } catch (e) {
+          console.error("[jarvis] upload failed:", e);
+          setAwaitingReply(false);
+          setError(
+            "Impossible d'envoyer le fichier. Formats acceptés : images, PDF ou texte, de taille raisonnable.",
+          );
+        }
+      });
+    },
+    [addMessage, sendText, whenConnected],
+  );
 
   const toggleMute = useCallback(() => setMuted(!isMuted), [isMuted, setMuted]);
 
@@ -182,5 +262,7 @@ export function useJarvis() {
     start,
     stop,
     toggleMute,
+    sendText,
+    sendFiles,
   };
 }

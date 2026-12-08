@@ -2,22 +2,33 @@
 
 import { ConversationProvider } from "@elevenlabs/react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import OrbStage from "@/components/orb/OrbStage";
 import { useJarvis } from "@/hooks/useJarvis";
 import { PERSONAS, type PersonaGender } from "@/lib/holo/personas";
-import { HistoryPanel } from "./HistoryPanel";
-import { CloseIcon, HangUpIcon, HistoryIcon, MicIcon, MicOffIcon } from "./icons";
+import { ChatPanel } from "./ChatPanel";
+import { ChatIcon, CloseIcon, HangUpIcon, MicIcon, MicOffIcon } from "./icons";
 import { StatusIndicator } from "./StatusIndicator";
 import { Subtitles } from "./Subtitles";
+
+const WIDE_QUERY = "(min-width: 1024px)";
+function subscribeWide(cb: () => void) {
+  const mq = window.matchMedia(WIDE_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+}
+const readWide = () => window.matchMedia(WIDE_QUERY).matches;
 
 const ROUND_BUTTON =
   "glass flex h-12 w-12 items-center justify-center rounded-full text-cyan-50/80 transition-colors hover:text-cyan-50";
 
 function JarvisInterface() {
   const jarvis = useJarvis();
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const closeHistory = useCallback(() => setHistoryOpen(false), []);
+  // Wide screens: chat docked on the right. Small screens: chat drawer.
+  const wide = useSyncExternalStore(subscribeWide, readWide, () => false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const closeChat = useCallback(() => setChatOpen(false), []);
+  const [seenCount, setSeenCount] = useState(0);
   const [gender, setGender] = useState<PersonaGender | null>(null);
 
   // The face follows the gender of the agent's ElevenLabs voice.
@@ -33,11 +44,37 @@ function JarvisInterface() {
       cancelled = true;
     };
   }, []);
-  const { appStatus, connected, start } = jarvis;
+  const { appStatus, connected, start, messages } = jarvis;
   const canStart = !connected && appStatus !== "connecting";
 
+  // On small screens, open the chat when the agent shows something on screen.
+  const last = messages.at(-1);
+  const lastCardId = last?.kind === "card" ? last.id : null;
+  const [handledCard, setHandledCard] = useState<string | null>(null);
+  if (lastCardId && lastCardId !== handledCard) {
+    setHandledCard(lastCardId);
+    if (!wide) setChatOpen(true);
+  }
+
+  const chatVisible = wide || chatOpen;
+  if (chatVisible && seenCount !== messages.length) setSeenCount(messages.length);
+  const unread = chatVisible ? 0 : Math.max(0, messages.length - seenCount);
+
+  const chat = (
+    <ChatPanel
+      messages={messages}
+      thinking={appStatus === "thinking"}
+      onSendText={jarvis.sendText}
+      onSendFiles={jarvis.sendFiles}
+      onClose={wide ? undefined : closeChat}
+      error={wide ? null : jarvis.error}
+      onDismissError={jarvis.dismissError}
+    />
+  );
+
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-[#01040a] text-cyan-50">
+    <main className="flex h-dvh w-full overflow-hidden bg-[#01040a] text-cyan-50">
+     <section className="relative h-full min-w-0 flex-1">
       <div className="absolute inset-0">
         <OrbStage
           state={jarvis.orbState}
@@ -67,14 +104,21 @@ function JarvisInterface() {
         </motion.h1>
         <div className="pointer-events-auto flex items-center gap-4">
           <StatusIndicator status={appStatus} />
-          <button
-            type="button"
-            onClick={() => setHistoryOpen(true)}
-            aria-label="Afficher l'historique"
-            className="rounded-full p-1.5 text-cyan-100/60 transition-colors hover:text-cyan-50"
-          >
-            <HistoryIcon />
-          </button>
+          {!wide && (
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              aria-label="Ouvrir le chat"
+              className="relative rounded-full p-1.5 text-cyan-100/70 transition-colors hover:text-cyan-50"
+            >
+              <ChatIcon />
+              {unread > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-cyan-400 px-1 text-[10px] font-semibold text-black">
+                  {unread > 9 ? "9+" : unread}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </header>
 
@@ -148,7 +192,31 @@ function JarvisInterface() {
         </AnimatePresence>
       </div>
 
-      <HistoryPanel open={historyOpen} messages={jarvis.messages} onClose={closeHistory} />
+     </section>
+
+      {wide ? (
+        <aside
+          aria-label="Chat avec Jarvis"
+          className="h-full w-[420px] shrink-0 border-l border-cyan-300/10 bg-[#020a14]/90 xl:w-[520px]"
+        >
+          {chat}
+        </aside>
+      ) : (
+        <AnimatePresence>
+          {chatOpen && (
+            <motion.aside
+              aria-label="Chat avec Jarvis"
+              className="absolute inset-0 z-30 bg-[#020a14]/97 backdrop-blur-md"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {chat}
+            </motion.aside>
+          )}
+        </AnimatePresence>
+      )}
     </main>
   );
 }

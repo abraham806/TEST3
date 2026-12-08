@@ -4,7 +4,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import type { Transcript } from "@/lib/jarvis/types";
 
 function lastOf(messages: Transcript[], role: Transcript["role"]) {
-  for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === role) return messages[i];
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m.role === role && m.kind !== "card") return m;
+  }
   return undefined;
 }
 
