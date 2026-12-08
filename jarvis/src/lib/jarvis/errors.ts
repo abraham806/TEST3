@@ -22,10 +22,20 @@ export const NETWORK_ERROR = "Impossible de joindre le serveur. Vérifiez votre 
 
 /** Turns an SDK error / disconnect message into a clear French message. */
 export function describeSessionError(message: string | undefined): string {
-  const m = (message ?? "").toLowerCase();
+  const raw = (message ?? "").trim();
+  const m = raw.toLowerCase();
   if (/quota|credit|insufficient|limit exceeded|payment/.test(m)) return SIGNED_URL_ERRORS.quota_exceeded;
-  if (/permission|notallowed|microphone|getusermedia/.test(m)) return MIC_ERRORS.denied;
-  return CONNECTION_LOST;
+  if (/maximum duration|max duration/.test(m)) {
+    return "Durée maximale de conversation atteinte. Touchez l'hologramme pour en démarrer une nouvelle.";
+  }
+  if (/permission|notallowed|denied/.test(m)) return MIC_ERRORS.denied;
+  if (/notfound|requested device not found|no audio input/.test(m)) return MIC_ERRORS.notFound;
+  if (/notreadable|could not start audio|aborterror|in use|busy/.test(m)) return MIC_ERRORS.busy;
+  if (/network|websocket|socket|failed to fetch|timeout|offline|1006/.test(m)) {
+    return "Connexion réseau interrompue. Vérifiez Internet, puis touchez l'hologramme pour relancer.";
+  }
+  // Unknown cause: show it, so the problem can be diagnosed.
+  return raw ? `${CONNECTION_LOST} (Détail : ${raw.slice(0, 140)})` : CONNECTION_LOST;
 }
 
 export function describeMicError(err: unknown): string {

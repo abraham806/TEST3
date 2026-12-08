@@ -59,12 +59,19 @@ export function useJarvis() {
     },
     onAgentToolRequest: () => setToolPending(true),
     onAgentToolResponse: () => setToolPending(false),
-    onError: (message) => setError(describeSessionError(message)),
+    onError: (message, context) => {
+      console.error("[jarvis] session error:", message, context);
+      setError(describeSessionError(message));
+    },
     onDisconnect: (details) => {
       setToolPending(false);
       setAwaitingReply(false);
       setUserSpeaking(false);
-      if (details.reason === "error") setError(describeSessionError(details.message));
+      if (details.reason === "error") {
+        console.error("[jarvis] disconnected with error:", details);
+        const code = "closeCode" in details && details.closeCode ? ` (code ${details.closeCode})` : "";
+        setError(describeSessionError(`${details.message ?? ""}${code}`));
+      }
     },
   });
 
