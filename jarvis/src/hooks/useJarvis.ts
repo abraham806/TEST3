@@ -4,7 +4,6 @@ import { useConversation, type MessagePayload } from "@elevenlabs/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  describeMicError,
   describeSessionError,
   MIC_ERRORS,
   NETWORK_ERROR,
@@ -113,15 +112,10 @@ export function useJarvis() {
     setError(null);
     setStarting(true);
 
-    try {
-      // Ask for the mic first so permission problems get a precise message.
-      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-        throw new Error("insecure");
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((t) => t.stop());
-    } catch (e) {
-      setError(e instanceof Error && e.message === "insecure" ? MIC_ERRORS.insecure : describeMicError(e));
+    // The SDK opens the mic itself (and reports permission errors via onError).
+    // Opening and closing it here first broke capture on some phones.
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setError(MIC_ERRORS.insecure);
       setStarting(false);
       return;
     }
