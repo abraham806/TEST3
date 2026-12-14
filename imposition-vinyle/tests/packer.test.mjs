@@ -38,7 +38,8 @@ test('rotation utilisée quand nécessaire', () => {
 test('plaques de longueur max', () => {
   const r = packStrip(expand([{ id: 0, w: 100, h: 100, qty: 5 }]), { width: 100, maxLength: 250 });
   assert.equal(r.bins.length, 3);
-  assert.equal(r.totalLength, 250 * 2 + 100);
+  assert.equal(r.totalLength, 200 + 200 + 100);
+  for (const b of r.bins) assert.ok(b.length <= 250);
 });
 
 test('comparaison : recommande la laize la moins chère', () => {

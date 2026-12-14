@@ -15,19 +15,31 @@
       <p class="sub">Placez vos fichiers sur le rouleau et trouvez la laize la plus économique.</p>
     </div>
     <div class="topbar-actions">
+      <button type="button" id="btn-project-export" class="ghost">Enregistrer le projet</button>
+      <button type="button" id="btn-project-import" class="ghost">Ouvrir un projet</button>
+      <input type="file" id="input-project" accept=".json,application/json" hidden>
       <button type="button" id="btn-exemple" class="ghost">Charger un exemple</button>
       <button type="button" id="btn-reset" class="ghost">Tout effacer</button>
     </div>
   </header>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <main class="layout">
     <aside class="panel">
       <section class="card">
         <div class="card-head">
           <h2>Fichiers à imprimer</h2>
-          <button type="button" id="btn-add-piece" class="small">+ Ajouter</button>
+          <div class="head-actions">
+            <button type="button" id="btn-import" class="small ghost">Importer des fichiers</button>
+            <button type="button" id="btn-add-piece" class="small">+ Rectangle</button>
+          </div>
         </div>
-        <p class="hint">Chaque fichier est simulé par un rectangle coloré (largeur × hauteur en cm).</p>
+        <input type="file" id="input-files" multiple hidden>
+        <div id="dropzone" class="dropzone">
+          Déposez vos fichiers PDF, PNG, JPG ou SVG ici, ou ajoutez un rectangle pour simuler un format.
+        </div>
+        <div id="import-errors" class="import-errors" hidden></div>
         <table class="grid" id="table-pieces">
           <thead><tr><th></th><th>Nom</th><th>L (cm)</th><th>H (cm)</th><th>Qté</th><th></th></tr></thead>
           <tbody></tbody>
@@ -82,19 +94,23 @@
       <div class="card viewer">
         <div class="card-head">
           <h2 id="viewer-title">Aperçu du rouleau</h2>
-          <div class="viewer-actions">
-            <label class="zoom">Zoom <input type="range" id="zoom" min="0.5" max="4" step="0.1" value="1"></label>
-            <button type="button" id="btn-svg" class="small ghost">Exporter SVG</button>
-            <button type="button" id="btn-print" class="small ghost">Imprimer</button>
-          </div>
+          <label class="zoom">Zoom <input type="range" id="zoom" min="0.5" max="4" step="0.1" value="1"></label>
         </div>
         <div id="summary" class="summary"></div>
+        <div class="export-bar">
+          <button type="button" id="btn-pdf">Exporter le PDF d'impression</button>
+          <label class="check"><input type="checkbox" id="opt-cut" checked> Contour de découpe (CutContour)</label>
+          <span class="spacer"></span>
+          <button type="button" id="btn-svg" class="small ghost">Exporter le plan SVG</button>
+          <button type="button" id="btn-print" class="small ghost">Imprimer le plan</button>
+        </div>
         <div id="legend" class="legend"></div>
         <div id="canvas" class="canvas"></div>
       </div>
     </section>
   </main>
 
+  <script src="vendor/pdf-lib.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

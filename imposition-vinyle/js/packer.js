@@ -149,7 +149,7 @@ function packOnce(pieces, width, maxLength, gap, allowRotate) {
     const length = placements.reduce((m, p) => Math.max(m, p.y + p.h), 0);
     return { length, placements };
   });
-  const totalLength = outBins.reduce((s, b, i) => s + (i < outBins.length - 1 && isFinite(maxLength) ? maxLength : b.length), 0);
+  const totalLength = outBins.reduce((s, b) => s + b.length, 0);
   return { bins: outBins, unplaced, totalLength };
 }
 

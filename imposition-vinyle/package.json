@@ -1,0 +1,14 @@
+{
+  "name": "imposition-vinyle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simulateur d'imposition de fichiers sur rouleaux de vinyle, avec comparaison des laizes en stock.",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test tests/packer.test.mjs tests/export.test.mjs",
+    "test:e2e": "node tests/e2e.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}
