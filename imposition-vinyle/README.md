@@ -1,6 +1,6 @@
 # Imposition vinyle
 
-Application web (HTML/JS statique, sans étape de build) qui place plusieurs fichiers sur un rouleau de vinyle et compare les laizes en stock pour trouver la plus économique. Ce dossier est indépendant du thème Shopify du dépôt.
+Application web (HTML/JS statique, sans étape de build) qui place plusieurs fichiers sur un rouleau de vinyle et compare les laizes disponibles pour trouver la plus économique. Ce dossier est indépendant du thème Shopify du dépôt.
 
 ## Fonctionnalités
 - **Fichiers** : import de PDF (une ligne par page, rotation de page prise en compte), PNG et JPG (résolution lue dans le fichier, 150 dpi par défaut) et SVG (unités width/height ou viewBox). Glisser-déposer ou bouton d'import. Vignettes dans la liste et dans l'aperçu.
