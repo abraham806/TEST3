@@ -75,7 +75,11 @@ async function step(name, fn) {
     const best = page.locator('#table-compare tr.best');
     assert.equal(await best.count(), 1);
     assert.equal(await best.getAttribute('data-laize'), '127');
-    assert.match(await page.locator('#critere').innerText(), /coût/);
+    assert.match(await page.locator('#critere').innerText(), /chute la plus faible/);
+    // la laize recommandée est celle qui a la plus petite chute parmi les laizes utilisables
+    const chutes = await page.$$eval('#table-compare tbody tr:not(.disabled)', (trs) => trs.map((tr) => [tr.dataset.laize, parseFloat(tr.cells[5].innerText.replace(',', '.'))]));
+    const min = Math.min(...chutes.map((c) => c[1]));
+    assert.equal(chutes.find((c) => c[0] === '127')[1], min);
     assert.equal(await page.locator('#canvas svg g.piece').count(), 111);
     assert.deepEqual(errors, []);
   });

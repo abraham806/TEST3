@@ -289,11 +289,7 @@ function renderCompare(message) {
     $('#critere').textContent = '';
     return;
   }
-  $('#critere').textContent = lastResult.best
-    ? lastResult.critere === 'cout'
-      ? 'Critère : coût le plus bas'
-      : 'Critère : surface de vinyle la plus faible'
-    : 'Aucune laize ne convient';
+  $('#critere').textContent = lastResult.best ? 'Critère : chute la plus faible' : 'Aucune laize ne convient';
   lastResult.results.forEach((r, i) => {
     const tr = document.createElement('tr');
     const laize = `${fmt(r.roll.laize / 10, 0)} cm`;

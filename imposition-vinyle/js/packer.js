@@ -202,12 +202,21 @@ export function compareLaizes(items, stock, opts = {}) {
     };
   });
   const candidates = results.filter((r) => !r.impossible && r.nonPlaces === 0 && r.stockOk !== false && r.longueur > 0);
-  const useCost = candidates.length > 0 && candidates.every((r) => r.cout != null);
+  // Critère principal : la plus petite surface de chute (vinyle perdu).
+  // À chute égale (écart < 0,01 m²), on départage par le coût puis par la longueur.
+  const TOL = 0.01;
   let best = null;
   for (const r of candidates) {
-    const key = useCost ? r.cout : r.surface;
-    const bestKey = best ? (useCost ? best.cout : best.surface) : Infinity;
-    if (key < bestKey - EPS || (Math.abs(key - bestKey) <= EPS && r.longueur < best.longueur)) best = r;
+    if (!best) {
+      best = r;
+      continue;
+    }
+    const d = r.chute - best.chute;
+    if (d < -TOL) best = r;
+    else if (Math.abs(d) <= TOL) {
+      const c = (r.cout ?? Infinity) - (best.cout ?? Infinity);
+      if (c < -EPS || (!(Math.abs(c) > EPS) && r.longueur < best.longueur)) best = r;
+    }
   }
-  return { results, best, critere: useCost ? 'cout' : 'surface', piecesArea, nbPieces: pieces.length };
+  return { results, best, critere: 'chute', piecesArea, nbPieces: pieces.length };
 }

@@ -42,16 +42,37 @@ test('plaques de longueur max', () => {
   for (const b of r.bins) assert.ok(b.length <= 250);
 });
 
-test('comparaison : recommande la laize la moins chère', () => {
+test('recommandation : la plus petite chute, même si une autre laize coûte moins cher', () => {
   const items = [{ id: 0, w: 500, h: 300, qty: 4 }];
   const stock = [
-    { id: 'a', laize: 610, prixMl: 3000 },
-    { id: 'b', laize: 1060, prixMl: 5000 },
+    { id: 'a', laize: 610, prixMl: 3000 }, // 1 pièce par rangée : 1,2 m, chute 0,13 m², 3 600 FCFA
+    { id: 'b', laize: 1060, prixMl: 8000 }, // 2 pièces par rangée : 0,6 m, chute 0,04 m², 4 800 FCFA
   ];
   const c = compareLaizes(items, stock, { margeLaterale: 10 });
-  assert.equal(c.critere, 'cout');
-  // 61 cm : 4 pièces de 300 de haut (rotation : 300 de large -> 2 par rangée? largeur utile 590 => 1 x 500 ou 1 x 300) ...
-  for (const r of c.results) assert.equal(r.nonPlaces, 0);
-  const cheapest = c.results.reduce((m, r) => (r.cout < m.cout ? r : m));
-  assert.equal(c.best, cheapest);
+  assert.equal(c.critere, 'chute');
+  const [a, b] = c.results;
+  assert.ok(a.cout < b.cout && b.chute < a.chute);
+  assert.equal(c.best, b);
+  for (const r of c.results) assert.ok(c.best.chute <= r.chute + 1e-9);
+});
+
+test('recommandation : à chute égale, la moins chère l’emporte', () => {
+  const items = [{ id: 0, w: 100, h: 100, qty: 1 }];
+  const stock = [
+    { id: 'a', laize: 100, prixMl: 9000 },
+    { id: 'b', laize: 100, prixMl: 4000 },
+  ];
+  const c = compareLaizes(items, stock, {});
+  assert.equal(c.best.roll.id, 'b');
+});
+
+test('recommandation : ignore les laizes trop étroites ou en stock insuffisant', () => {
+  const items = [{ id: 0, w: 500, h: 300, qty: 4 }];
+  const stock = [
+    { id: 'etroite', laize: 200 },
+    { id: 'vide', laize: 1060, stockMl: 0.1 },
+    { id: 'ok', laize: 610 },
+  ];
+  const c = compareLaizes(items, stock, {});
+  assert.equal(c.best.roll.id, 'ok');
 });

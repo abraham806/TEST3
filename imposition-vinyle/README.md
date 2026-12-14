@@ -8,7 +8,7 @@ Application web (HTML/JS statique, sans étape de build) qui place plusieurs fic
 - **Dimensions** modifiables en cm, avec ratio fixe ou libre pour les fichiers importés ; quantité par fichier.
 - **Laizes en stock** avec prix au mètre linéaire (FCFA) et stock restant, facultatifs.
 - **Réglages** : espacement, marges latérales, amorce, longueur max par plaque, rotation à 90°.
-- **Comparaison** par laize : longueur, nombre de plaques, surface, taux d'utilisation, chute, coût, stock. La laize recommandée est la moins chère si tous les prix sont saisis, sinon celle qui consomme le moins de surface. Les laizes trop étroites ou en stock insuffisant sont écartées.
+- **Comparaison** par laize : longueur, nombre de plaques, surface, taux d'utilisation, chute, coût, stock. La laize recommandée est celle qui laisse **la plus petite surface de chute** ; à chute égale (moins de 0,01 m² d'écart), la moins chère, puis la plus courte. Les laizes trop étroites ou en stock insuffisant sont écartées.
 - **Aperçu** du rouleau avec règles, marges, amorce, vignettes et zoom.
 - **Export PDF d'impression** : une page par plaque, au format laize × longueur, fichiers d'origine intégrés en vectoriel (PDF) ou en image (PNG/JPG, SVG rendu à 300 dpi), contour de découpe facultatif en ton direct `CutContour` (magenta, 0,25 pt) pour les imprimantes-découpeuses. Une plaque ne peut pas dépasser 5,08 m (limite du format PDF).
 - **Plan** exportable en SVG ou imprimable.
