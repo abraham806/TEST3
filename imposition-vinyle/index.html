@@ -16,6 +16,7 @@
       <p class="sub">Placez vos fichiers sur le rouleau et trouvez la laize la plus économique.</p>
     </div>
     <div class="topbar-actions">
+      <button type="button" id="btn-settings">Paramètres</button>
       <button type="button" id="btn-project-export" class="ghost">Enregistrer le projet</button>
       <button type="button" id="btn-project-import" class="ghost">Ouvrir un projet</button>
       <input type="file" id="input-project" accept=".json,application/json" hidden>
@@ -27,71 +28,12 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <main class="layout">
-    <aside class="panel">
-      <section class="card">
-        <div class="card-head">
-          <h2>Fichiers à imprimer</h2>
-          <div class="head-actions">
-            <button type="button" id="btn-import" class="small ghost">Importer des fichiers</button>
-            <button type="button" id="btn-add-piece" class="small">+ Rectangle</button>
-          </div>
-        </div>
-        <input type="file" id="input-files" multiple hidden>
-        <div id="dropzone" class="dropzone">
-          Déposez vos fichiers PDF, PNG, JPG ou SVG ici, ou ajoutez un rectangle pour simuler un format.
-        </div>
-        <div id="import-errors" class="import-errors" hidden></div>
-        <table class="grid" id="table-pieces">
-          <thead><tr><th></th><th>Nom</th><th>L (cm)</th><th>H (cm)</th><th>Qté</th><th></th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <p class="total" id="pieces-total"></p>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <h2>Laizes de vinyle</h2>
-          <button type="button" id="btn-add-roll" class="small">+ Ajouter</button>
-        </div>
-        <p class="hint">Le prix au mètre linéaire est facultatif.</p>
-        <table class="grid" id="table-rolls">
-          <thead><tr><th>Laize (cm)</th><th>Prix / ml (FCFA)</th><th></th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </section>
-
-      <section class="card">
-        <h2>Réglages d'impression</h2>
-        <div class="form-grid">
-          <label>Espacement entre fichiers (mm)<input type="number" id="opt-gap" min="0" step="1"></label>
-          <label>Marge latérale de chaque côté (mm)<input type="number" id="opt-marge" min="0" step="1"></label>
-          <label>Longueur du rouleau (m)<input type="number" id="opt-maxlen" min="0" step="0.5" placeholder="non limitée"></label>
-          <label class="check"><input type="checkbox" id="opt-rotate"> Autoriser la rotation à 90°</label>
-        </div>
-      </section>
-      <section class="card">
-        <div class="card-head">
-          <h2>Comparaison des laizes</h2>
-          <span class="badge" id="critere"></span>
-        </div>
-        <div class="table-wrap">
-          <table class="grid compare" id="table-compare">
-            <thead>
-              <tr>
-                <th>Laize</th><th>Chute</th><th>Coût</th><th>Longueur</th>
-                <th>Utilisation</th><th>Surface</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-        <p class="hint">Cliquez sur une ligne pour afficher son imposition.</p>
-      </section>
-    </aside>
-
     <section class="card viewer">
-      <div class="card-head">
-        <h2 id="viewer-title">Aperçu du rouleau</h2>
+      <div class="viewer-head">
+        <div class="laize-pick">
+          <select id="laize-select" aria-label="Laize affichée"></select>
+          <h2 id="viewer-title">Aperçu du rouleau</h2>
+        </div>
         <div class="viewer-tools">
           <div class="zoom" role="group" aria-label="Zoom de l'aperçu">
             <button type="button" class="zbtn" id="zoom-out" aria-label="Dézoomer">−</button>
@@ -101,7 +43,14 @@
           </div>
         </div>
       </div>
-      <div id="summary" class="summary"></div>
+      <div class="table-wrap">
+        <table class="grid compare" id="mini-table">
+          <thead>
+            <tr><th>Laize</th><th>Chute</th><th>Coût</th><th>Longueur</th><th>Utilisation</th><th>Surface</th><th>Statut</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
       <div class="export-bar">
         <button type="button" id="btn-pdf">Exporter le PDF d'impression</button>
         <label class="check"><input type="checkbox" id="opt-cut" checked> Contour de découpe (CutContour)</label>
@@ -113,6 +62,61 @@
       <div id="canvas" class="canvas"></div>
     </section>
   </main>
+
+  <dialog id="settings" class="settings" aria-labelledby="settings-title">
+    <div class="settings-head">
+      <h2 id="settings-title">Paramètres</h2>
+      <p class="hint">Les modifications s'appliquent tout de suite à l'aperçu.</p>
+      <button type="button" class="icon close" id="btn-settings-close" aria-label="Fermer">✕</button>
+    </div>
+    <div class="settings-body">
+        <section class="card">
+          <div class="card-head">
+            <h2>Fichiers à imprimer</h2>
+            <div class="head-actions">
+              <button type="button" id="btn-import" class="small ghost">Importer des fichiers</button>
+              <button type="button" id="btn-add-piece" class="small">+ Rectangle</button>
+            </div>
+          </div>
+          <input type="file" id="input-files" multiple hidden>
+          <div id="dropzone" class="dropzone">
+            Déposez vos fichiers PDF, PNG, JPG ou SVG ici, ou ajoutez un rectangle pour simuler un format.
+          </div>
+          <div id="import-errors" class="import-errors" hidden></div>
+          <table class="grid" id="table-pieces">
+            <thead><tr><th></th><th>Nom</th><th>L (cm)</th><th>H (cm)</th><th>Qté</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="total" id="pieces-total"></p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Laizes de vinyle</h2>
+            <button type="button" id="btn-add-roll" class="small">+ Ajouter</button>
+          </div>
+          <p class="hint">Le prix au mètre linéaire est facultatif.</p>
+          <table class="grid" id="table-rolls">
+            <thead><tr><th>Laize (cm)</th><th>Prix / ml (FCFA)</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h2>Réglages d'impression</h2>
+          <div class="form-grid">
+            <label>Espacement entre fichiers (mm)<input type="number" id="opt-gap" min="0" step="1"></label>
+            <label>Marge latérale de chaque côté (mm)<input type="number" id="opt-marge" min="0" step="1"></label>
+            <label>Longueur du rouleau (m)<input type="number" id="opt-maxlen" min="0" step="0.5" placeholder="non limitée"></label>
+            <label class="check"><input type="checkbox" id="opt-rotate"> Autoriser la rotation à 90°</label>
+          </div>
+        </section>
+    </div>
+    <div class="settings-foot">
+      <span class="total" id="settings-summary"></span>
+      <button type="button" id="btn-settings-done">Voir l'aperçu</button>
+    </div>
+  </dialog>
 
   <script src="vendor/pdf-lib.min.js"></script>
   <script type="module" src="js/app.js"></script>

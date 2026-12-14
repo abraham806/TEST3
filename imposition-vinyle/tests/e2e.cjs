@@ -57,7 +57,20 @@ async function step(name, fn) {
   const settle = () => page.waitForTimeout(400);
   const rows = (sel) => page.locator(`${sel} tbody tr`);
   const pieceRow = (i) => rows('#table-pieces').nth(i);
-  const compareText = () => page.locator('#table-compare tbody').innerText();
+  const miniText = () => page.locator('#mini-table tbody').innerText();
+  const openSettings = async () => {
+    if (!(await page.evaluate(() => document.querySelector('#settings').open))) await page.click('#btn-settings');
+  };
+  const closeSettings = async () => {
+    if (await page.evaluate(() => document.querySelector('#settings').open)) await page.click('#btn-settings-done');
+  };
+  // Choisit une laize dans le menu déroulant de l'aperçu et renvoie le mini-tableau.
+  async function laize(cm) {
+    await closeSettings();
+    const value = await page.$eval(`#laize-select option[data-laize="${cm}"]`, (o) => o.value);
+    await page.selectOption('#laize-select', value);
+    return miniText();
+  }
   async function download(click) {
     const [dl] = await Promise.all([page.waitForEvent('download'), click()]);
     const p = path.join(OUT, dl.suggestedFilename());
@@ -71,38 +84,56 @@ async function step(name, fn) {
 
   await step('Ouverture : exemple chargé, laize recommandée, sans erreur', async () => {
     assert.equal(await rows('#table-pieces').count(), 5);
-    assert.equal(await rows('#table-compare').count(), 5);
-    const best = page.locator('#table-compare tr.best');
-    assert.equal(await best.count(), 1);
-    assert.equal(await best.getAttribute('data-laize'), '127');
-    assert.match(await page.locator('#critere').innerText(), /chute la plus faible/);
-    // la laize recommandée est celle qui a la plus petite chute parmi les laizes utilisables
-    const chutes = await page.$$eval('#table-compare tbody tr:not(.disabled)', (trs) => trs.map((tr) => [tr.dataset.laize, parseFloat(tr.cells[1].innerText.replace(',', '.'))]));
-    const min = Math.min(...chutes.map((c) => c[1]));
-    assert.equal(chutes.find((c) => c[0] === '127')[1], min);
+    assert.equal(await page.locator('#settings').evaluate((d) => d.open), false, 'paramètres fermés au départ');
+    assert.equal(await page.locator('#laize-select option').count(), 5);
+    const sel = await page.$eval('#laize-select', (s) => s.selectedOptions[0].textContent);
+    assert.match(sel, /Laize 127 cm .* recommandée/);
+    assert.match(await miniText(), /Recommandée · chute la plus faible/);
+    assert.equal(await page.locator('#mini-table tbody tr').count(), 1, 'une seule ligne : la laize choisie');
     assert.equal(await page.locator('#canvas svg g.piece').count(), 111);
+    // la laize recommandée est celle qui a la plus petite chute parmi les laizes utilisables
+    const chutes = [];
+    for (const cm of [61, 106, 127, 137, 152]) {
+      const t = await laize(cm);
+      if (!/trop large/.test(t)) chutes.push([cm, parseFloat(/([\d,]+) m²/.exec(t)[1].replace(',', '.'))]);
+    }
+    assert.equal(chutes.find((c) => c[0] === 127)[1], Math.min(...chutes.map((c) => c[1])));
+    assert.match(await laize(61), /trop large/);
+    await laize(127);
     assert.deepEqual(errors, []);
   });
 
-  await step('Mise en page : aperçu sur toute la hauteur et les ¾ de la largeur', async () => {
+  await step('Mise en page : aperçu sur toute la largeur et la hauteur, paramètres en fenêtre', async () => {
     const b = await page.evaluate(() => {
       const v = document.querySelector('.viewer').getBoundingClientRect();
-      return { right: (innerWidth - v.left) / innerWidth, bottom: innerHeight - v.bottom };
+      return { right: v.width / innerWidth, bottom: innerHeight - v.bottom };
     });
-    assert.ok(b.right > 0.72 && b.right < 0.78, `part de la largeur : ${b.right}`);
+    assert.ok(b.right > 0.95, `part de la largeur : ${b.right}`);
     assert.ok(b.bottom <= 20, 'jusqu’en bas de l’écran');
-    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true, 'seule la colonne de gauche défile');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true, 'la page elle-même ne défile pas');
+    assert.equal(await page.locator('#table-pieces').isVisible(), false);
+    await page.click('#btn-settings');
+    assert.equal(await page.locator('#table-pieces').isVisible(), true);
+    assert.equal(await page.locator('#table-rolls').isVisible(), true);
+    assert.equal(await page.locator('#opt-gap').isVisible(), true);
+    assert.match(await page.locator('#settings-summary').innerText(), /Recommandée : laize 127 cm/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#table-pieces').isVisible(), false, 'Échap ferme la fenêtre');
+    await page.click('#btn-settings');
+    await page.click('#btn-settings-close');
+    assert.equal(await page.locator('#settings').evaluate((d) => d.open), false);
     assert.equal(await page.locator('[data-width]').count(), 0, 'plus de choix ½ / ¾');
     assert.equal(await page.locator('#opt-amorce').count(), 0, 'plus d’amorce');
     assert.equal(await page.locator('[data-k=stockMl]').count(), 0, 'plus de stock');
-    const heads = await page.$$eval('#table-compare th', (ths) => ths.map((t) => t.textContent));
-    assert.deepEqual(heads, ['Laize', 'Chute', 'Coût', 'Longueur', 'Utilisation', 'Surface']);
+    const heads = await page.$$eval('#mini-table th', (ths) => ths.map((t) => t.textContent));
+    assert.deepEqual(heads, ['Laize', 'Chute', 'Coût', 'Longueur', 'Utilisation', 'Surface', 'Statut']);
   });
 
   await step('Tout effacer : états vides, exports désactivés', async () => {
     await page.click('#btn-reset');
     await settle();
-    assert.match(await compareText(), /Ajoutez au moins un fichier/);
+    assert.match(await miniText(), /Ouvrez les paramètres/);
+    assert.equal(await page.locator('#settings').evaluate((d) => d.open), true, 'les paramètres s’ouvrent pour tout ressaisir');
     assert.equal(await page.locator('#btn-pdf').isDisabled(), true);
     assert.equal(await page.locator('#btn-svg').isDisabled(), true);
   });
@@ -147,12 +178,14 @@ async function step(name, fn) {
   });
 
   await step('Supprimer une ligne', async () => {
+    await openSettings();
     await pieceRow(4).locator('[data-act=del]').click();
     await settle();
     assert.equal(await rows('#table-pieces').count(), 4);
   });
 
   await step('Proportions verrouillées puis libres', async () => {
+    await openSettings();
     const w = pieceRow(2).locator('[data-k=w]');
     const h = pieceRow(2).locator('[data-k=h]');
     await w.fill('20.32');
@@ -164,6 +197,7 @@ async function step(name, fn) {
   });
 
   await step('Rectangle de simulation + laizes avec prix : comparaison et recommandation', async () => {
+    await openSettings();
     await page.click('#btn-add-piece');
     const r = pieceRow(4);
     await r.locator('[data-k=nom]').fill('Bande');
@@ -180,22 +214,27 @@ async function step(name, fn) {
     await rolls.nth(1).locator('[data-k=prixMl]').fill('3000');
     assert.equal(await page.locator('label:has(#opt-maxlen)').innerText(), 'Longueur du rouleau (m)');
     await settle();
-    assert.equal(await rows('#table-compare').count(), 2);
-    assert.equal(await page.locator('#table-compare tr.best').count(), 1);
-    assert.match(await page.locator('#summary').innerText(), /Coût vinyle/);
+    await closeSettings();
+    assert.equal(await page.locator('#laize-select option').count(), 2);
+    assert.match(await page.$eval('#laize-select', (s) => s.selectedOptions[0].textContent), /recommandée/);
+    assert.match(await miniText(), /FCFA/);
     assert.ok((await page.locator('#canvas svg image').count()) >= 5, 'vignettes dans l’aperçu');
   });
 
   await step('Rotation désactivée : pièce trop large signalée', async () => {
+    await openSettings();
     await page.uncheck('#opt-rotate');
     await settle();
-    assert.match(await page.locator('#table-compare tr[data-laize="30"]').innerText(), /trop large/);
+    assert.match(await laize(30), /trop large/);
+    assert.match(await page.$eval('#laize-select option[data-laize="30"]', (o) => o.textContent), /trop large/);
+    await openSettings();
     await page.check('#opt-rotate');
     await settle();
-    assert.doesNotMatch(await page.locator('#table-compare tr[data-laize="30"]').innerText(), /trop large/);
+    assert.doesNotMatch(await laize(30), /trop large/);
   });
 
   await step('Saisie invalide : champ en erreur et ligne ignorée', async () => {
+    await openSettings();
     await pieceRow(4).locator('[data-k=w]').fill('-2');
     await settle();
     assert.equal(await pieceRow(4).locator('[data-k=w]').getAttribute('aria-invalid'), 'true');
@@ -205,15 +244,19 @@ async function step(name, fn) {
     assert.equal(await pieceRow(4).locator('[data-k=w]').getAttribute('aria-invalid'), 'false');
   });
 
-  await step('Choisir une autre laize dans le tableau', async () => {
-    await page.click('#table-compare tr[data-laize="50"]');
-    assert.match(await page.locator('#viewer-title').innerText(), /50 cm/);
+  await step('Choisir une autre laize dans le menu déroulant', async () => {
+    const t = await laize(50);
+    assert.match(t, /^50 cm/);
+    await openSettings();
     await page.locator('[data-k=qty]').first().fill('5');
     await settle();
-    assert.match(await page.locator('#viewer-title').innerText(), /50 cm/, 'le choix reste après un recalcul');
+    await closeSettings();
+    assert.match(await page.$eval('#laize-select', (s) => s.selectedOptions[0].textContent), /50 cm/, 'le choix reste après un recalcul');
+    assert.match(await miniText(), /^50 cm/);
   });
 
   await step('Zoom de l’aperçu', async () => {
+    await closeSettings();
     const w1 = Number(await page.locator('#canvas svg').getAttribute('width'));
     await page.locator('#zoom').fill('2');
     const w2 = Number(await page.locator('#canvas svg').getAttribute('width'));
@@ -231,7 +274,7 @@ async function step(name, fn) {
     const st = await page.evaluate(() => {
       const rules = [...document.styleSheets].filter((sh) => sh.href && sh.href.includes('/css/style.css')).flatMap((sh) => [...sh.cssRules]).map((r) => r.cssText);
       const thumb = rules.filter((r) => /scrollbar-thumb:(vertical|horizontal)/.test(r)).join(' ');
-      const track = getComputedStyle(document.querySelector('.panel'), '::-webkit-scrollbar-track').backgroundColor;
+      const track = getComputedStyle(document.querySelector('.canvas'), '::-webkit-scrollbar-track').backgroundColor;
       return { thumb, track, pct: getComputedStyle(document.querySelector('#zoom')).getPropertyValue('--pct') };
     });
     assert.match(st.thumb, /:vertical[^]*radial-gradient[^]*30%/);
@@ -265,27 +308,35 @@ async function step(name, fn) {
   });
 
   await step('Longueur du rouleau : plusieurs rouleaux et plusieurs pages PDF', async () => {
+    await openSettings();
     await page.fill('#opt-maxlen', '0.3');
     await settle();
-    const cell = await page.locator('#table-compare tr[data-laize="50"] td').nth(3).innerText();
+    await laize(50);
+    const cell = await page.locator('#mini-table tbody td').nth(3).innerText();
     const plaques = Number((/\((\d+) rouleaux\)/.exec(cell) || [])[1]);
     assert.match(await page.locator('#canvas svg').innerHTML(), /Rouleau 2/);
     assert.ok(plaques >= 2, `plaques=${plaques}`);
     const p = await download(() => page.click('#btn-pdf'));
     const doc = await PDFLib.PDFDocument.load(fs.readFileSync(p));
     assert.equal(doc.getPageCount(), plaques);
+    await openSettings();
     await page.fill('#opt-maxlen', '');
     await settle();
+    await closeSettings();
   });
 
   await step('Imposition de plus de 5,08 m : export refusé avec explication', async () => {
+    await openSettings();
     await pieceRow(4).locator('[data-k=qty]').fill('200');
     await settle();
+    await closeSettings();
     await page.click('#btn-pdf');
     await page.waitForSelector('#toast.error:not([hidden])');
     assert.match(await page.locator('#toast').innerText(), /5,08 m/);
+    await openSettings();
     await pieceRow(4).locator('[data-k=qty]').fill('3');
     await settle();
+    await closeSettings();
   });
 
   await step('Export du plan SVG', async () => {
@@ -328,6 +379,7 @@ async function step(name, fn) {
     await page.waitForFunction(() => document.querySelectorAll('#table-pieces img.thumb').length === 4);
     await settle();
     assert.equal(await rows('#table-rolls').count(), 2);
+    await closeSettings();
     const p = await download(() => page.click('#btn-pdf'));
     assert.ok(fs.statSync(p).size > 2000);
   });

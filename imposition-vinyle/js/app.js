@@ -61,6 +61,8 @@ const round2 = (n) => Math.round(n * 100) / 100;
 let toastTimer = null;
 function toast(msg, isError = false) {
   const t = $('#toast');
+  const dlg = $('#settings');
+  (dlg && dlg.open ? dlg : document.body).appendChild(t); // reste visible au-dessus de la fenêtre Paramètres
   t.textContent = msg;
   t.classList.toggle('error', isError);
   t.hidden = false;
@@ -278,44 +280,59 @@ function simulate() {
   renderViewer();
 }
 
+// Sélecteur de laize (devant le titre de l'aperçu) et mini-tableau de la laize choisie.
 function renderCompare(message) {
-  const tbody = $('#table-compare tbody');
-  tbody.innerHTML = '';
+  const sel = $('#laize-select');
+  const tbody = $('#mini-table tbody');
   if (!lastResult) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty">${esc(message || 'Ajoutez au moins un fichier et une laize.')}</td></tr>`;
-    $('#critere').textContent = '';
+    sel.innerHTML = '<option>Aucune laize</option>';
+    sel.disabled = true;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">${esc(message || 'Ouvrez les paramètres pour ajouter des fichiers et des laizes.')}</td></tr>`;
+    $('#settings-summary').textContent = message || '';
     return;
   }
-  $('#critere').textContent = lastResult.best ? 'Critère : chute la plus faible' : 'Aucune laize ne convient';
-  lastResult.results.forEach((r, i) => {
-    const tr = document.createElement('tr');
-    const laize = `${fmt(r.roll.laize / 10, 0)} cm`;
-    if (r.impossible) {
-      tr.className = 'disabled';
-      tr.innerHTML = `<td>${laize}</td><td colspan="5">${esc(r.raison)}</td>`;
-    } else {
-      if (r === lastResult.best) tr.classList.add('best');
-      if (r.nonPlaces > 0) tr.classList.add('disabled');
-      const tooWide = r.nonPlaces > 0 ? ` <span class="ko">· ${r.nonPlaces} trop large${r.nonPlaces > 1 ? 's' : ''}</span>` : '';
-      const rolls = r.nbPlaques > 1 ? ` <span class="muted">(${r.nbPlaques} rouleaux)</span>` : '';
-      tr.innerHTML = `
-        <td>${laize}${tooWide}</td>
-        <td><b>${fmt(r.chute)} m²</b></td>
-        <td>${r.cout == null ? '—' : fcfa(r.cout)}</td>
-        <td>${fmt(r.longueur / 1000)} m${rolls}</td>
-        <td>${fmt(r.utilisation * 100, 1)} %</td>
-        <td>${fmt(r.surface)} m²</td>`;
-    }
-    tr.dataset.laize = r.roll.laize / 10;
-    if (i === selectedIndex) tr.classList.add('selected');
-    tr.addEventListener('click', () => {
-      selectedIndex = i;
-      userPicked = true;
-      renderCompare();
-      renderViewer();
-    });
-    tbody.appendChild(tr);
-  });
+  sel.disabled = false;
+  const best = lastResult.best;
+  sel.innerHTML = lastResult.results
+    .map((r, i) => {
+      const laize = `${fmt(r.roll.laize / 10, 0)} cm`;
+      const note = r.impossible
+        ? ' — impossible'
+        : r === best
+          ? ' — recommandée'
+          : r.nonPlaces > 0
+            ? ` — ${r.nonPlaces} trop large${r.nonPlaces > 1 ? 's' : ''}`
+            : '';
+      const price = r.roll.prixMl != null ? ` · ${Math.round(r.roll.prixMl).toLocaleString('fr-FR')} FCFA/ml` : '';
+      return `<option value="${i}" data-laize="${r.roll.laize / 10}"${i === selectedIndex ? ' selected' : ''}>Laize ${laize}${price}${note}</option>`;
+    })
+    .join('');
+
+  $('#settings-summary').textContent = best
+    ? `Recommandée : laize ${fmt(best.roll.laize / 10, 0)} cm · chute ${fmt(best.chute)} m²`
+    : 'Aucune laize ne convient';
+
+  const r = lastResult.results[selectedIndex];
+  const laize = `${fmt(r.roll.laize / 10, 0)} cm`;
+  if (r.impossible) {
+    tbody.innerHTML = `<tr class="disabled"><td>${laize}</td><td colspan="6">${esc(r.raison)}</td></tr>`;
+    return;
+  }
+  const rolls = r.nbPlaques > 1 ? ` <span class="muted">(${r.nbPlaques} rouleaux)</span>` : '';
+  let statut;
+  if (r.nonPlaces > 0) statut = `<span class="ko">${r.nonPlaces} ex. trop large${r.nonPlaces > 1 ? 's' : ''} pour cette laize</span>`;
+  else if (r === best) statut = '<span class="pill">Recommandée · chute la plus faible</span>';
+  else if (best) statut = `<span class="muted">+${fmt(r.chute - best.chute)} m² de chute par rapport à ${fmt(best.roll.laize / 10, 0)} cm</span>`;
+  else statut = '—';
+  tbody.innerHTML = `<tr class="${r === best ? 'best' : ''}" data-laize="${r.roll.laize / 10}">
+    <td>${laize}</td>
+    <td><b>${fmt(r.chute)} m²</b></td>
+    <td>${r.cout == null ? '—' : fcfa(r.cout)}</td>
+    <td>${fmt(r.longueur / 1000)} m${rolls}</td>
+    <td>${fmt(r.utilisation * 100, 1)} %</td>
+    <td>${fmt(r.surface)} m²</td>
+    <td>${statut}</td>
+  </tr>`;
 }
 
 // ---------- aperçu SVG ----------
@@ -330,20 +347,9 @@ function renderViewer() {
   ['#btn-pdf', '#btn-svg', '#btn-print'].forEach((s) => ($(s).disabled = !r));
   if (!r) {
     canvas.innerHTML = '<p class="empty">Aucune imposition à afficher.</p>';
-    $('#summary').innerHTML = '';
     $('#legend').innerHTML = '';
-    $('#viewer-title').textContent = 'Aperçu du rouleau';
     return;
   }
-  $('#viewer-title').textContent = `Aperçu · laize ${fmt(r.roll.laize / 10, 0)} cm`;
-  $('#summary').innerHTML = `
-    <span>Longueur consommée <b>${fmt(r.longueur / 1000)} m</b></span>
-    <span>Utilisation <b>${fmt(r.utilisation * 100, 1)} %</b></span>
-    <span>Chute <b>${fmt(r.chute)} m²</b></span>
-    ${r.cout != null ? `<span>Coût vinyle <b>${fcfa(r.cout)}</b></span>` : ''}
-    ${r.nonPlaces ? `<span class="warn">Hors laize <b>${r.nonPlaces} ex.</b></span>` : ''}
-`;
-
   const counts = {};
   r.pack.bins.forEach((b) => b.placements.forEach((p) => (counts[p.id] = (counts[p.id] || 0) + 1)));
   $('#legend').innerHTML = state.pieces
@@ -619,6 +625,7 @@ function bindActions() {
     userPicked = false;
     $('#import-errors').hidden = true;
     renderAll();
+    if (!$('#settings').open) $('#settings').showModal();
   });
 
   const input = $('#input-files');
@@ -641,6 +648,28 @@ function bindActions() {
     importFiles(e.dataTransfer.files);
   });
 
+  $('#laize-select').addEventListener('change', (e) => {
+    selectedIndex = Number(e.target.value);
+    userPicked = true;
+    renderCompare();
+    renderViewer();
+  });
+  const dlg = $('#settings');
+  const openSettings = () => {
+    if (!dlg.open) dlg.showModal();
+  };
+  const closeSettings = () => dlg.open && dlg.close();
+  $('#btn-settings').addEventListener('click', openSettings);
+  $('#btn-settings-close').addEventListener('click', closeSettings);
+  $('#btn-settings-done').addEventListener('click', closeSettings);
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg) closeSettings(); // clic sur le fond assombri
+  });
+  dlg.addEventListener('close', () => {
+    // l'aperçu a pu changer de taille pendant que la fenêtre était ouverte
+    renderViewer();
+  });
+  if (!state.pieces.length || !state.rolls.length) openSettings();
   const zoom = $('#zoom');
   const syncZoom = () => {
     const v = Number(zoom.value);
