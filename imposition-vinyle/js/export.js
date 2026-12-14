@@ -31,7 +31,7 @@ export async function buildPrintPdf(PDFLib, res, pieces, o) {
     const len = b.length + amorce;
     if (len > PDF_MAX_MM || laize > PDF_MAX_MM) {
       throw new ExportError(
-        `Une plaque mesure ${fmtNum(len / 1000, 2)} m : un PDF ne peut pas dépasser 5,08 m. Indiquez une « Longueur max d'une plaque » de 5 m ou moins.`,
+        `L'imposition mesure ${fmtNum(len / 1000, 2)} m : une page PDF ne peut pas dépasser 5,08 m. Indiquez une « Longueur du rouleau » de 5 m ou moins pour découper l'export en plusieurs pages.`,
       );
     }
   }
@@ -117,7 +117,7 @@ export async function buildPrintPdf(PDFLib, res, pieces, o) {
     if (o.infos !== false && amorce >= 6) {
       const txt = safeText(
         font,
-        `Plaque ${bi + 1}/${nb}  ·  laize ${fmtNum(laize / 10)} cm  ·  longueur ${fmtNum(Hmm / 1000, 2)} m  ·  ${b.placements.length} pièces`,
+        `Rouleau ${bi + 1}/${nb}  ·  laize ${fmtNum(laize / 10)} cm  ·  longueur ${fmtNum(Hmm / 1000, 2)} m  ·  ${b.placements.length} pièces`,
       );
       const size = Math.min(8, amorce * MM_TO_PT * 0.4);
       page.drawText(txt, { x: (marge + 2) * MM_TO_PT, y: H - amorce * MM_TO_PT * 0.5 - size / 3, size, font, color: rgb(0.4, 0.45, 0.5) });

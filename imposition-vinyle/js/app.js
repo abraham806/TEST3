@@ -14,13 +14,13 @@ const EXEMPLE = {
     { nom: 'Étiquette produit', w: 15, h: 8, qty: 60 },
   ],
   rolls: [
-    { laize: 61, prixMl: 3500, stockMl: 25 },
-    { laize: 106, prixMl: 5500, stockMl: 30 },
-    { laize: 127, prixMl: 6500, stockMl: 8 },
-    { laize: 137, prixMl: 7000, stockMl: 50 },
-    { laize: 152, prixMl: 8000, stockMl: 40 },
+    { laize: 61, prixMl: 3500 },
+    { laize: 106, prixMl: 5500 },
+    { laize: 127, prixMl: 6500 },
+    { laize: 137, prixMl: 7000 },
+    { laize: 152, prixMl: 8000 },
   ],
-  opts: { gap: 5, marge: 10, amorce: 10, maxLen: '', rotate: true, cut: true },
+  opts: { gap: 5, marge: 10, maxLen: '', rotate: true, cut: true },
 };
 
 let state = load() || structuredClone(EXEMPLE);
@@ -104,7 +104,6 @@ function rollErrors(r) {
   return {
     laize: !(num(r.laize) > 0),
     prixMl: r.prixMl != null && r.prixMl !== '' && !(num(r.prixMl) >= 0),
-    stockMl: r.stockMl != null && r.stockMl !== '' && !(num(r.stockMl) >= 0),
   };
 }
 
@@ -153,7 +152,6 @@ function renderRolls() {
     tr.innerHTML = `
       <td><input type="number" data-k="laize" min="1" step="1" value="${r.laize ?? ''}" aria-label="Laize en cm"></td>
       <td><input type="number" data-k="prixMl" min="0" step="100" value="${r.prixMl ?? ''}" aria-label="Prix par mètre linéaire"></td>
-      <td><input type="number" data-k="stockMl" min="0" step="0.5" value="${r.stockMl ?? ''}" aria-label="Stock en mètres"></td>
       <td><button type="button" class="icon" data-act="del" title="Supprimer" aria-label="Supprimer">✕</button></td>`;
     bindRow(tr, r, rollErrors, () => {
       state.rolls.splice(i, 1);
@@ -199,14 +197,13 @@ async function removePiece(i) {
 function renderOpts() {
   $('#opt-gap').value = state.opts.gap ?? 0;
   $('#opt-marge').value = state.opts.marge ?? 0;
-  $('#opt-amorce').value = state.opts.amorce ?? 0;
   $('#opt-maxlen').value = state.opts.maxLen ?? '';
   $('#opt-rotate').checked = !!state.opts.rotate;
   $('#opt-cut').checked = state.opts.cut !== false;
 }
 
 function bindOpts() {
-  const map = { '#opt-gap': 'gap', '#opt-marge': 'marge', '#opt-amorce': 'amorce', '#opt-maxlen': 'maxLen' };
+  const map = { '#opt-gap': 'gap', '#opt-marge': 'marge', '#opt-maxlen': 'maxLen' };
   for (const [sel, k] of Object.entries(map)) {
     $(sel).addEventListener('input', (e) => {
       const v = e.target.value === '' ? '' : Number(e.target.value);
@@ -237,7 +234,7 @@ function currentOpts() {
   return {
     gap: Math.max(0, num(state.opts.gap) || 0),
     margeLaterale: Math.max(0, num(state.opts.marge) || 0),
-    amorce: Math.max(0, (num(state.opts.amorce) || 0) * 10),
+    amorce: 0,
     allowRotate: !!state.opts.rotate,
     maxLength: maxLen > 0 ? maxLen * 1000 : Infinity,
   };
@@ -249,7 +246,7 @@ function simulate() {
     .map((p, i) => ({ id: i, w: num(p.w) * 10, h: num(p.h) * 10, qty: Math.floor(num(p.qty) || 0) }))
     .filter((p) => p.w > 0 && p.h > 0 && p.qty > 0);
   const stock = state.rolls
-    .map((r, i) => ({ id: i, laize: num(r.laize) * 10, prixMl: num(r.prixMl), stockMl: num(r.stockMl) }))
+    .map((r, i) => ({ id: i, laize: num(r.laize) * 10, prixMl: num(r.prixMl) }))
     .filter((r) => r.laize > 0)
     .sort((a, b) => a.laize - b.laize);
 
@@ -285,7 +282,7 @@ function renderCompare(message) {
   const tbody = $('#table-compare tbody');
   tbody.innerHTML = '';
   if (!lastResult) {
-    tbody.innerHTML = `<tr><td colspan="8" class="empty">${esc(message || 'Ajoutez au moins un fichier et une laize.')}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">${esc(message || 'Ajoutez au moins un fichier et une laize.')}</td></tr>`;
     $('#critere').textContent = '';
     return;
   }
@@ -295,27 +292,19 @@ function renderCompare(message) {
     const laize = `${fmt(r.roll.laize / 10, 0)} cm`;
     if (r.impossible) {
       tr.className = 'disabled';
-      tr.innerHTML = `<td>${laize}</td><td colspan="7">${esc(r.raison)}</td>`;
+      tr.innerHTML = `<td>${laize}</td><td colspan="5">${esc(r.raison)}</td>`;
     } else {
       if (r === lastResult.best) tr.classList.add('best');
-      if (r.nonPlaces > 0 || r.stockOk === false) tr.classList.add('disabled');
-      const stockCell =
-        r.nonPlaces > 0
-          ? `<span class="ko">${r.nonPlaces} trop large${r.nonPlaces > 1 ? 's' : ''}</span>`
-          : r.stockOk == null
-            ? '—'
-            : r.stockOk
-              ? '<span class="ok">Suffisant</span>'
-              : '<span class="ko">Insuffisant</span>';
+      if (r.nonPlaces > 0) tr.classList.add('disabled');
+      const tooWide = r.nonPlaces > 0 ? ` <span class="ko">· ${r.nonPlaces} trop large${r.nonPlaces > 1 ? 's' : ''}</span>` : '';
+      const rolls = r.nbPlaques > 1 ? ` <span class="muted">(${r.nbPlaques} rouleaux)</span>` : '';
       tr.innerHTML = `
-        <td>${laize}</td>
+        <td>${laize}${tooWide}</td>
         <td><b>${fmt(r.chute)} m²</b></td>
         <td>${r.cout == null ? '—' : fcfa(r.cout)}</td>
-        <td>${fmt(r.longueur / 1000)} m</td>
+        <td>${fmt(r.longueur / 1000)} m${rolls}</td>
         <td>${fmt(r.utilisation * 100, 1)} %</td>
-        <td>${r.nbPlaques}</td>
-        <td>${fmt(r.surface)} m²</td>
-        <td>${stockCell}</td>`;
+        <td>${fmt(r.surface)} m²</td>`;
     }
     tr.dataset.laize = r.roll.laize / 10;
     if (i === selectedIndex) tr.classList.add('selected');
@@ -353,7 +342,7 @@ function renderViewer() {
     <span>Chute <b>${fmt(r.chute)} m²</b></span>
     ${r.cout != null ? `<span>Coût vinyle <b>${fcfa(r.cout)}</b></span>` : ''}
     ${r.nonPlaces ? `<span class="warn">Hors laize <b>${r.nonPlaces} ex.</b></span>` : ''}
-    ${r.stockOk === false ? `<span class="warn">Stock <b>insuffisant</b></span>` : ''}`;
+`;
 
   const counts = {};
   r.pack.bins.forEach((b) => b.placements.forEach((p) => (counts[p.id] = (counts[p.id] || 0) + 1)));
@@ -408,7 +397,7 @@ function buildSvg(r, forExport = false) {
     }
     out += `</g>`;
     if (bins.length > 1)
-      out += `<text x="${ruler + laize * scale}" y="${y0 - 6}" text-anchor="end" font-size="11" fill="#64748b">Plaque ${bi + 1} · ${fmt(b.drawLen / 1000)} m</text>`;
+      out += `<text x="${ruler + laize * scale}" y="${y0 - 6}" text-anchor="end" font-size="11" fill="#64748b">Rouleau ${bi + 1} · ${fmt(b.drawLen / 1000)} m</text>`;
 
     const ox = ruler + marge * scale;
     const oy = y0 + amorce * scale;
@@ -552,7 +541,7 @@ async function exportPdf() {
       },
     });
     if (!(await download(bytes, `imposition-laize-${r.roll.laize / 10}cm.pdf`, 'application/pdf'))) return;
-    toast(`PDF exporté : ${r.pack.bins.length} plaque${r.pack.bins.length > 1 ? 's' : ''}.`);
+    toast(`PDF exporté : ${r.pack.bins.length} rouleau${r.pack.bins.length > 1 ? 'x' : ''}.`);
   } catch (e) {
     if (!(e instanceof ExportError)) console.error(e);
     toast(e instanceof ExportError ? e.message : `Échec de l'export PDF : ${e.message}`, true);
@@ -613,7 +602,7 @@ function bindActions() {
     renderAll();
   });
   $('#btn-add-roll').addEventListener('click', () => {
-    state.rolls.push({ laize: 100, prixMl: null, stockMl: null });
+    state.rolls.push({ laize: 100, prixMl: null });
     renderAll();
   });
   $('#btn-exemple').addEventListener('click', () => {
@@ -670,14 +659,6 @@ function bindActions() {
   $('#zoom-out').addEventListener('click', () => setZoom(Number(zoom.value) - 0.25));
   $('#zoom-in').addEventListener('click', () => setZoom(Number(zoom.value) + 0.25));
   syncZoom();
-  const setWidth = (w) => {
-    $('.layout').dataset.width = w;
-    document.querySelectorAll('[data-width]').forEach((b) => b.tagName === 'BUTTON' && b.setAttribute('aria-pressed', String(b.dataset.width === w)));
-    state.opts.largeur = w;
-    save();
-  };
-  document.querySelectorAll('button[data-width]').forEach((b) => b.addEventListener('click', () => setWidth(b.dataset.width)));
-  setWidth(state.opts.largeur === 'half' ? 'half' : 'three');
   let lastW = 0;
   const canvasObserver = new ResizeObserver(() => {
     const w = $('#canvas').clientWidth;

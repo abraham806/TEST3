@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Imposition vinyle · simulateur de laizes</title>
-  <meta name="claude:search" content="Logiciel web d'imposition sur rouleau de vinyle, au style minimaliste. On importe des fichiers PDF, PNG, JPG ou SVG ou des rectangles de simulation, on saisit les laizes en stock, et l'outil compare longueur, chute et coût pour recommander la laize la plus économique. Aperçu du rouleau et export du PDF d'impression avec contour de découpe, type logiciel de nesting.">
+  <meta name="claude:search" content="Logiciel web d'imposition sur rouleau de vinyle, au style minimaliste. On importe des fichiers PDF, PNG, JPG ou SVG ou des rectangles de simulation, on saisit les laizes de vinyle, et l'outil compare longueur, chute et coût pour recommander la laize la plus économique. Aperçu du rouleau et export du PDF d'impression avec contour de découpe, type logiciel de nesting.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="css/style.css">
@@ -26,7 +26,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <main class="layout" data-width="three">
+  <main class="layout">
     <aside class="panel">
       <section class="card">
         <div class="card-head">
@@ -50,12 +50,12 @@
 
       <section class="card">
         <div class="card-head">
-          <h2>Laizes en stock</h2>
+          <h2>Laizes de vinyle</h2>
           <button type="button" id="btn-add-roll" class="small">+ Ajouter</button>
         </div>
-        <p class="hint">Prix au mètre linéaire et stock restant sont facultatifs.</p>
+        <p class="hint">Le prix au mètre linéaire est facultatif.</p>
         <table class="grid" id="table-rolls">
-          <thead><tr><th>Laize (cm)</th><th>Prix / ml (FCFA)</th><th>Stock (m)</th><th></th></tr></thead>
+          <thead><tr><th>Laize (cm)</th><th>Prix / ml (FCFA)</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
       </section>
@@ -65,8 +65,7 @@
         <div class="form-grid">
           <label>Espacement entre fichiers (mm)<input type="number" id="opt-gap" min="0" step="1"></label>
           <label>Marge latérale de chaque côté (mm)<input type="number" id="opt-marge" min="0" step="1"></label>
-          <label>Amorce / chute de début (cm)<input type="number" id="opt-amorce" min="0" step="1"></label>
-          <label>Longueur max d'une plaque (m)<input type="number" id="opt-maxlen" min="0" step="0.5" placeholder="rouleau continu"></label>
+          <label>Longueur du rouleau (m)<input type="number" id="opt-maxlen" min="0" step="0.5" placeholder="non limitée"></label>
           <label class="check"><input type="checkbox" id="opt-rotate"> Autoriser la rotation à 90°</label>
         </div>
       </section>
@@ -80,7 +79,7 @@
             <thead>
               <tr>
                 <th>Laize</th><th>Chute</th><th>Coût</th><th>Longueur</th>
-                <th>Utilisation</th><th>Plaques</th><th>Surface</th><th>Stock</th>
+                <th>Utilisation</th><th>Surface</th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -94,10 +93,6 @@
       <div class="card-head">
         <h2 id="viewer-title">Aperçu du rouleau</h2>
         <div class="viewer-tools">
-          <div class="seg" role="group" aria-label="Largeur de l'aperçu">
-            <button type="button" class="ghost small" data-width="half" aria-pressed="false">½ page</button>
-            <button type="button" class="ghost small" data-width="three" aria-pressed="true">¾ page</button>
-          </div>
           <div class="zoom" role="group" aria-label="Zoom de l'aperçu">
             <button type="button" class="zbtn" id="zoom-out" aria-label="Dézoomer">−</button>
             <input type="range" id="zoom" min="0.5" max="4" step="0.05" value="1" aria-label="Zoom">
