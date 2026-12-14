@@ -20,7 +20,7 @@ const EXEMPLE = {
     { laize: 137, prixMl: 7000 },
     { laize: 152, prixMl: 8000 },
   ],
-  opts: { gap: 5, marge: 10, maxLen: '', rotate: true, cut: true },
+  opts: { gap: 5, marge: 10, maxLen: '', rotate: true },
 };
 
 let state = load() || structuredClone(EXEMPLE);
@@ -201,7 +201,6 @@ function renderOpts() {
   $('#opt-marge').value = state.opts.marge ?? 0;
   $('#opt-maxlen').value = state.opts.maxLen ?? '';
   $('#opt-rotate').checked = !!state.opts.rotate;
-  $('#opt-cut').checked = state.opts.cut !== false;
 }
 
 function bindOpts() {
@@ -217,10 +216,6 @@ function bindOpts() {
   $('#opt-rotate').addEventListener('change', (e) => {
     state.opts.rotate = e.target.checked;
     scheduleSimulate();
-  });
-  $('#opt-cut').addEventListener('change', (e) => {
-    state.opts.cut = e.target.checked;
-    save();
   });
 }
 
@@ -280,14 +275,14 @@ function simulate() {
   renderViewer();
 }
 
-// Sélecteur de laize (devant le titre de l'aperçu) et mini-tableau de la laize choisie.
+// Sélecteur de laize (colonne de gauche) et fiche de la laize choisie : libellés à gauche, valeurs à droite.
 function renderCompare(message) {
   const sel = $('#laize-select');
   const tbody = $('#mini-table tbody');
   if (!lastResult) {
     sel.innerHTML = '<option>Aucune laize</option>';
     sel.disabled = true;
-    tbody.innerHTML = `<tr><td colspan="7" class="empty">${esc(message || 'Ouvrez les paramètres pour ajouter des fichiers et des laizes.')}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="2" class="empty">${esc(message || 'Ouvrez les paramètres pour ajouter des fichiers et des laizes.')}</td></tr>`;
     $('#settings-summary').textContent = message || '';
     return;
   }
@@ -315,7 +310,7 @@ function renderCompare(message) {
   const r = lastResult.results[selectedIndex];
   const laize = `${fmt(r.roll.laize / 10, 0)} cm`;
   if (r.impossible) {
-    tbody.innerHTML = `<tr class="disabled"><td>${laize}</td><td colspan="6">${esc(r.raison)}</td></tr>`;
+    tbody.innerHTML = `<tr><th>Laize</th><td>${laize}</td></tr><tr class="disabled"><th>Statut</th><td>${esc(r.raison)}</td></tr>`;
     return;
   }
   const rolls = r.nbPlaques > 1 ? ` <span class="muted">(${r.nbPlaques} rouleaux)</span>` : '';
@@ -324,15 +319,16 @@ function renderCompare(message) {
   else if (r === best) statut = '<span class="pill">Recommandée · chute la plus faible</span>';
   else if (best) statut = `<span class="muted">+${fmt(r.chute - best.chute)} m² de chute par rapport à ${fmt(best.roll.laize / 10, 0)} cm</span>`;
   else statut = '—';
-  tbody.innerHTML = `<tr class="${r === best ? 'best' : ''}" data-laize="${r.roll.laize / 10}">
-    <td>${laize}</td>
-    <td><b>${fmt(r.chute)} m²</b></td>
-    <td>${r.cout == null ? '—' : fcfa(r.cout)}</td>
-    <td>${fmt(r.longueur / 1000)} m${rolls}</td>
-    <td>${fmt(r.utilisation * 100, 1)} %</td>
-    <td>${fmt(r.surface)} m²</td>
-    <td>${statut}</td>
-  </tr>`;
+  const kv = [
+    ['Laize', laize],
+    ['Chute', `<b>${fmt(r.chute)} m²</b>`],
+    ['Coût', r.cout == null ? '—' : fcfa(r.cout)],
+    ['Longueur', `${fmt(r.longueur / 1000)} m${rolls}`],
+    ['Utilisation', `${fmt(r.utilisation * 100, 1)} %`],
+    ['Surface', `${fmt(r.surface)} m²`],
+    ['Statut', statut],
+  ];
+  tbody.innerHTML = kv.map(([k, v]) => `<tr data-k="${k}"><th scope="row">${k}</th><td>${v}</td></tr>`).join('');
 }
 
 // ---------- aperçu SVG ----------
@@ -536,7 +532,7 @@ async function exportPdf() {
     const bytes = await buildPrintPdf(window.PDFLib, r, state.pieces, {
       marge: margeLaterale,
       amorce,
-      cutContour: $('#opt-cut').checked,
+      cutContour: true,
       getAsset: async (id) => {
         const p = state.pieces[id];
         if (!p || !p.fileId) return null;

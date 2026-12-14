@@ -10,30 +10,46 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <h1>Imposition vinyle</h1>
-      <p class="sub">Placez vos fichiers sur le rouleau et trouvez la laize la plus économique.</p>
-    </div>
-    <div class="topbar-actions">
-      <button type="button" id="btn-settings">Paramètres</button>
-      <button type="button" id="btn-project-export" class="ghost">Enregistrer le projet</button>
-      <button type="button" id="btn-project-import" class="ghost">Ouvrir un projet</button>
-      <input type="file" id="input-project" accept=".json,application/json" hidden>
-      <button type="button" id="btn-exemple" class="ghost">Charger un exemple</button>
-      <button type="button" id="btn-reset" class="ghost">Tout effacer</button>
-    </div>
-  </header>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <main class="layout">
+    <aside class="card side" aria-label="Projet, laize et export">
+      <div class="side-scroll">
+      <header class="brand">
+        <div>
+          <h1>Imposition vinyle</h1>
+          <p class="sub">Placez vos fichiers sur le rouleau et trouvez la laize la plus économique.</p>
+        </div>
+        <div class="brand-actions">
+          <button type="button" id="btn-settings">Paramètres</button>
+          <button type="button" id="btn-project-export" class="ghost">Enregistrer le projet</button>
+          <button type="button" id="btn-project-import" class="ghost">Ouvrir un projet</button>
+          <input type="file" id="input-project" accept=".json,application/json" hidden>
+          <button type="button" id="btn-exemple" class="ghost">Charger un exemple</button>
+          <button type="button" id="btn-reset" class="ghost">Tout effacer</button>
+        </div>
+      </header>
+      <div class="side-head">
+        <h2>Laize affichée</h2>
+        <select id="laize-select" aria-label="Laize affichée"></select>
+      </div>
+      <table class="kv" id="mini-table">
+        <tbody></tbody>
+      </table>
+      <div id="legend" class="legend"></div>
+      </div>
+      <div class="side-foot">
+        <button type="button" id="btn-pdf">Exporter le PDF d'impression</button>
+        <div class="side-foot-row">
+          <button type="button" id="btn-svg" class="small ghost">Exporter le plan SVG</button>
+          <button type="button" id="btn-print" class="small ghost">Imprimer le plan</button>
+        </div>
+      </div>
+    </aside>
     <section class="card viewer">
       <div class="viewer-head">
-        <div class="laize-pick">
-          <select id="laize-select" aria-label="Laize affichée"></select>
-          <h2 id="viewer-title">Aperçu du rouleau</h2>
-        </div>
+        <h2 id="viewer-title">Aperçu du rouleau</h2>
         <div class="viewer-tools">
           <div class="zoom" role="group" aria-label="Zoom de l'aperçu">
             <button type="button" class="zbtn" id="zoom-out" aria-label="Dézoomer">−</button>
@@ -43,22 +59,6 @@
           </div>
         </div>
       </div>
-      <div class="table-wrap">
-        <table class="grid compare" id="mini-table">
-          <thead>
-            <tr><th>Laize</th><th>Chute</th><th>Coût</th><th>Longueur</th><th>Utilisation</th><th>Surface</th><th>Statut</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div class="export-bar">
-        <button type="button" id="btn-pdf">Exporter le PDF d'impression</button>
-        <label class="check"><input type="checkbox" id="opt-cut" checked> Contour de découpe (CutContour)</label>
-        <span class="spacer"></span>
-        <button type="button" id="btn-svg" class="small ghost">Exporter le plan SVG</button>
-        <button type="button" id="btn-print" class="small ghost">Imprimer le plan</button>
-      </div>
-      <div id="legend" class="legend"></div>
       <div id="canvas" class="canvas"></div>
     </section>
   </main>

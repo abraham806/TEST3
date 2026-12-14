@@ -27,27 +27,32 @@ h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
 h2 { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
 .sub { margin: 2px 0 0; color: var(--slate-500); font-size: 13px; }
 
-.topbar {
-  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 14px 24px; background: #fff; border-bottom: 1px solid var(--slate-200);
-}
-.topbar-actions { display: flex; gap: 8px; }
+.brand { display: flex; flex-direction: column; gap: 14px; padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--slate-200); }
+.brand-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.brand-actions #btn-settings { grid-column: 1 / -1; }
 
 /* Mise en page plein écran : l'aperçu occupe toute la page ; les paramètres s'ouvrent dans une fenêtre. */
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; overflow: hidden; }
-.topbar { flex: none; }
-.layout { flex: 1; min-height: 0; display: flex; padding: 16px; width: 100%; }
-.viewer { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px; width: 100%; }
+.viewer { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.side { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.side-scroll { flex: 1; min-height: 0; overflow: auto; margin-right: -8px; padding-right: 8px; }
 .viewer .canvas { flex: 1; min-height: 0; max-height: none; }
 @media (max-width: 960px) {
   body { overflow: auto; height: auto; display: block; }
-  .layout { padding: 12px; }
+  .layout { padding: 12px; grid-template-columns: 1fr; }
   .viewer { height: 90vh; }
 }
 .viewer-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.laize-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.laize-pick h2 { margin: 0; }
+.viewer-head h2 { margin: 0; }
+.side-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.side-head h2 { margin: 0; }
+.side-head select { width: 100%; }
+.side-foot { flex: none; padding-top: 16px; border-top: 1px solid var(--slate-200); display: flex; flex-direction: column; gap: 8px; }
+.side-foot #btn-pdf { width: 100%; padding: 10px 14px; }
+.side-foot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.side .legend { margin: 0 0 16px; }
 select {
   font: inherit; font-size: 13px; font-weight: 500; color: var(--slate-900); cursor: pointer;
   padding: 7px 34px 7px 12px; border: 1px solid var(--slate-300); border-radius: 8px; background-color: #fff;
@@ -58,9 +63,13 @@ select {
 select:hover { border-color: var(--slate-400); }
 select:focus-visible { outline: none; border-color: var(--accent-600); box-shadow: 0 0 0 3px rgb(16 185 129 / 0.2); }
 select:disabled { color: var(--slate-400); cursor: not-allowed; }
-#mini-table { margin-bottom: 4px; }
-#mini-table tbody tr { cursor: default; }
-#mini-table tbody tr:hover { background: none; }
+/* fiche de la laize : libellés à gauche, valeurs à droite */
+table.kv { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px; }
+table.kv th, table.kv td { padding: 9px 0; border-bottom: 1px solid var(--slate-100); vertical-align: middle; }
+table.kv th { text-align: left; font-weight: 500; color: var(--slate-500); width: 40%; }
+table.kv td { text-align: right; color: var(--slate-900); font-variant-numeric: tabular-nums; }
+table.kv tr:last-child th, table.kv tr:last-child td { border-bottom: none; }
+table.kv td .pill { white-space: normal; display: inline-block; }
 .pill { font-size: 11px; font-weight: 500; background: var(--accent-50); color: var(--accent-600); border: 1px solid #a7f3d0; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 
 /* ---------- fenêtre Paramètres ---------- */
@@ -169,7 +178,7 @@ table.compare tbody tr.disabled { color: var(--slate-400); }
 
 @media print {
   body { display: block; overflow: visible; height: auto; }
-  .topbar, .viewer-tools, .viewer-head select, dialog { display: none; }
+  .brand, .viewer-tools, .side-head select, .side-foot, dialog { display: none; }
   .layout { display: block; padding: 0; }
   .viewer { overflow: visible; }
   .card { border: none; box-shadow: none; }
@@ -178,7 +187,6 @@ table.compare tbody tr.disabled { color: var(--slate-400); }
 
 /* ---------- import, export, notifications ---------- */
 .head-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.topbar-actions { flex-wrap: wrap; }
 .dropzone {
   margin: 12px 0; padding: 14px; border: 1.5px dashed var(--slate-300); border-radius: 8px;
   color: var(--slate-500); font-size: 12px; text-align: center; background: var(--slate-50);
