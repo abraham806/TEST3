@@ -252,14 +252,14 @@ function buildSvg(r) {
   const H = totalH * scale + binGap * (bins.length - 1) + ruler + 10;
 
   let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(0)}" height="${H.toFixed(0)}" viewBox="0 0 ${W.toFixed(1)} ${H.toFixed(1)}" font-family="system-ui, sans-serif">`;
-  out += `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#cbd5e1" stroke-width="2"/></pattern></defs>`;
+  out += `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#e2e8f0" stroke-width="2"/></pattern></defs>`;
 
   // règle horizontale (laize)
-  out += `<g font-size="10" fill="#667085">`;
+  out += `<g font-size="10" fill="#94a3b8">`;
   const stepX = laize > 1000 ? 100 : 50;
   for (let x = 0; x <= laize + 0.1; x += stepX) {
     const px = ruler + x * scale;
-    out += `<line x1="${px}" y1="${ruler - 8}" x2="${px}" y2="${ruler}" stroke="#98a2b3"/>`;
+    out += `<line x1="${px}" y1="${ruler - 8}" x2="${px}" y2="${ruler}" stroke="#cbd5e1"/>`;
     if (x % 100 === 0) out += `<text x="${px}" y="${ruler - 11}" text-anchor="middle">${x / 10}</text>`;
   }
   out += `</g>`;
@@ -268,7 +268,7 @@ function buildSvg(r) {
   bins.forEach((b, bi) => {
     const hPx = b.drawLen * scale;
     // rouleau
-    out += `<rect x="${ruler}" y="${y0}" width="${laize * scale}" height="${hPx}" fill="#fff" stroke="#475467" stroke-width="1"/>`;
+    out += `<rect x="${ruler}" y="${y0}" width="${laize * scale}" height="${hPx}" fill="#fff" stroke="#cbd5e1" stroke-width="1" rx="2"/>`;
     // marges latérales et amorce hachurées
     if (marge > 0) {
       out += `<rect x="${ruler}" y="${y0}" width="${marge * scale}" height="${hPx}" fill="url(#hatch)"/>`;
@@ -277,15 +277,15 @@ function buildSvg(r) {
     if (amorce > 0) out += `<rect x="${ruler}" y="${y0}" width="${laize * scale}" height="${amorce * scale}" fill="url(#hatch)"/>`;
 
     // règle verticale (mètres)
-    out += `<g font-size="10" fill="#667085">`;
+    out += `<g font-size="10" fill="#94a3b8">`;
     for (let m = 0; m <= b.drawLen + 0.1; m += 100) {
       const py = y0 + m * scale;
       const major = m % 1000 === 0;
-      out += `<line x1="${ruler - (major ? 12 : 6)}" y1="${py}" x2="${ruler}" y2="${py}" stroke="#98a2b3"/>`;
+      out += `<line x1="${ruler - (major ? 12 : 6)}" y1="${py}" x2="${ruler}" y2="${py}" stroke="#cbd5e1"/>`;
       if (major) out += `<text x="${ruler - 14}" y="${py + 3}" text-anchor="end">${m / 1000} m</text>`;
     }
     out += `</g>`;
-    if (bins.length > 1) out += `<text x="${ruler + laize * scale}" y="${y0 - 6}" text-anchor="end" font-size="11" fill="#475467">Plaque ${bi + 1}</text>`;
+    if (bins.length > 1) out += `<text x="${ruler + laize * scale}" y="${y0 - 6}" text-anchor="end" font-size="11" fill="#64748b">Plaque ${bi + 1}</text>`;
 
     const ox = ruler + marge * scale;
     const oy = y0 + amorce * scale;
@@ -298,7 +298,7 @@ function buildSvg(r) {
       const color = piece.color || '#888';
       const label = `${piece.nom || ''} ${fmt(p.rotated ? piece.h : piece.w, 1)}×${fmt(p.rotated ? piece.w : piece.h, 1)}`;
       out += `<g><title>${esc(label)}${p.rotated ? ' (pivoté)' : ''}</title>`;
-      out += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${color}" fill-opacity="0.82" stroke="${color}" stroke-width="1"/>`;
+      out += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${color}" fill-opacity="0.9" stroke="#fff" stroke-width="0.75" rx="2"/>`;
       if (w > 46 && h > 16) {
         const fs = Math.max(8, Math.min(12, h / 3));
         out += `<text x="${(x + w / 2).toFixed(2)}" y="${(y + h / 2 + fs / 3).toFixed(2)}" text-anchor="middle" font-size="${fs.toFixed(1)}" fill="#fff">${esc(trunc(piece.nom || '', Math.floor(w / (fs * 0.6))))}${p.rotated ? ' ↻' : ''}</text>`;
