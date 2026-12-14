@@ -98,7 +98,12 @@
             <button type="button" class="ghost small" data-width="half" aria-pressed="false">½ page</button>
             <button type="button" class="ghost small" data-width="three" aria-pressed="true">¾ page</button>
           </div>
-          <label class="zoom">Zoom <input type="range" id="zoom" min="0.5" max="4" step="0.1" value="1"></label>
+          <div class="zoom" role="group" aria-label="Zoom de l'aperçu">
+            <button type="button" class="zbtn" id="zoom-out" aria-label="Dézoomer">−</button>
+            <input type="range" id="zoom" min="0.5" max="4" step="0.05" value="1" aria-label="Zoom">
+            <button type="button" class="zbtn" id="zoom-in" aria-label="Zoomer">+</button>
+            <output id="zoom-val">100 %</output>
+          </div>
         </div>
       </div>
       <div id="summary" class="summary"></div>

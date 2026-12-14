@@ -652,7 +652,24 @@ function bindActions() {
     importFiles(e.dataTransfer.files);
   });
 
-  $('#zoom').addEventListener('input', renderViewer);
+  const zoom = $('#zoom');
+  const syncZoom = () => {
+    const v = Number(zoom.value);
+    zoom.style.setProperty('--pct', `${((v - zoom.min) / (zoom.max - zoom.min)) * 100}%`);
+    $('#zoom-val').textContent = `${Math.round(v * 100)} %`;
+  };
+  const setZoom = (v) => {
+    zoom.value = String(Math.min(Number(zoom.max), Math.max(Number(zoom.min), Math.round(v * 20) / 20)));
+    syncZoom();
+    renderViewer();
+  };
+  zoom.addEventListener('input', () => {
+    syncZoom();
+    renderViewer();
+  });
+  $('#zoom-out').addEventListener('click', () => setZoom(Number(zoom.value) - 0.25));
+  $('#zoom-in').addEventListener('click', () => setZoom(Number(zoom.value) + 0.25));
+  syncZoom();
   const setWidth = (w) => {
     $('.layout').dataset.width = w;
     document.querySelectorAll('[data-width]').forEach((b) => b.tagName === 'BUTTON' && b.setAttribute('aria-pressed', String(b.dataset.width === w)));

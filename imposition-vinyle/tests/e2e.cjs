@@ -235,7 +235,24 @@ async function step(name, fn) {
     await page.locator('#zoom').fill('2');
     const w2 = Number(await page.locator('#canvas svg').getAttribute('width'));
     assert.ok(w2 > w1 * 1.5);
+    assert.equal(await page.locator('#zoom-val').innerText(), '200 %');
+    await page.click('#zoom-out');
+    assert.equal(await page.locator('#zoom-val').innerText(), '175 %');
+    await page.click('#zoom-in');
+    assert.equal(await page.locator('#zoom-val').innerText(), '200 %');
     await page.locator('#zoom').fill('1');
+    assert.equal(await page.locator('#zoom-val').innerText(), '100 %');
+  });
+
+  await step('Barres de défilement et zoom aux couleurs de la page', async () => {
+    const st = await page.evaluate(() => {
+      const thumb = getComputedStyle(document.querySelector('.panel'), '::-webkit-scrollbar-thumb').backgroundColor;
+      const track = getComputedStyle(document.querySelector('.panel'), '::-webkit-scrollbar-track').backgroundColor;
+      return { thumb, track, pct: getComputedStyle(document.querySelector('#zoom')).getPropertyValue('--pct') };
+    });
+    assert.equal(st.thumb, 'rgb(16, 185, 129)');
+    assert.equal(st.track, 'rgb(226, 232, 240)');
+    assert.ok(st.pct.trim().endsWith('%'));
   });
 
   let pdfPath;
