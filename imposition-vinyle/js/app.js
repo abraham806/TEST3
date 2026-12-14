@@ -14,11 +14,11 @@ const EXEMPLE = {
     { nom: 'Étiquette produit', w: 15, h: 8, qty: 60 },
   ],
   rolls: [
-    { laize: 61, prixMl: 3500 },
-    { laize: 106, prixMl: 5500 },
-    { laize: 127, prixMl: 6500 },
-    { laize: 137, prixMl: 7000 },
-    { laize: 152, prixMl: 8000 },
+    { laize: 61 },
+    { laize: 106 },
+    { laize: 127 },
+    { laize: 137 },
+    { laize: 152 },
   ],
   opts: { gap: 5, marge: 10, maxLen: '', rotate: true },
 };
@@ -52,7 +52,6 @@ function save() {
 const $ = (s) => document.querySelector(s);
 const num = (v) => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v));
 const fmt = (n, d = 2) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
-const fcfa = (n) => Math.round(n).toLocaleString('fr-FR') + ' FCFA';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const colorFor = (i) => PALETTE[i % PALETTE.length];
 const thumbKey = (p) => `${p.fileId}:${p.pageIndex || 0}`;
@@ -105,7 +104,6 @@ function pieceErrors(p) {
 function rollErrors(r) {
   return {
     laize: !(num(r.laize) > 0),
-    prixMl: r.prixMl != null && r.prixMl !== '' && !(num(r.prixMl) >= 0),
   };
 }
 
@@ -148,12 +146,11 @@ function renderPieces() {
 function renderRolls() {
   const tbody = $('#table-rolls tbody');
   tbody.innerHTML = '';
-  if (!state.rolls.length) tbody.innerHTML = '<tr><td colspan="4" class="empty">Ajoutez au moins une laize.</td></tr>';
+  if (!state.rolls.length) tbody.innerHTML = '<tr><td colspan="2" class="empty">Ajoutez au moins une laize.</td></tr>';
   state.rolls.forEach((r, i) => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td><input type="number" data-k="laize" min="1" step="1" value="${r.laize ?? ''}" aria-label="Laize en cm"></td>
-      <td><input type="number" data-k="prixMl" min="0" step="100" value="${r.prixMl ?? ''}" aria-label="Prix par mètre linéaire"></td>
       <td><button type="button" class="icon" data-act="del" title="Supprimer" aria-label="Supprimer">✕</button></td>`;
     bindRow(tr, r, rollErrors, () => {
       state.rolls.splice(i, 1);
@@ -243,7 +240,7 @@ function simulate() {
     .map((p, i) => ({ id: i, w: num(p.w) * 10, h: num(p.h) * 10, qty: Math.floor(num(p.qty) || 0) }))
     .filter((p) => p.w > 0 && p.h > 0 && p.qty > 0);
   const stock = state.rolls
-    .map((r, i) => ({ id: i, laize: num(r.laize) * 10, prixMl: num(r.prixMl) }))
+    .map((r, i) => ({ id: i, laize: num(r.laize) * 10, prixMl: null }))
     .filter((r) => r.laize > 0)
     .sort((a, b) => a.laize - b.laize);
 
@@ -298,8 +295,7 @@ function renderCompare(message) {
           : r.nonPlaces > 0
             ? ` — ${r.nonPlaces} trop large${r.nonPlaces > 1 ? 's' : ''}`
             : '';
-      const price = r.roll.prixMl != null ? ` · ${Math.round(r.roll.prixMl).toLocaleString('fr-FR')} FCFA/ml` : '';
-      return `<option value="${i}" data-laize="${r.roll.laize / 10}"${i === selectedIndex ? ' selected' : ''}>Laize ${laize}${price}${note}</option>`;
+      return `<option value="${i}" data-laize="${r.roll.laize / 10}"${i === selectedIndex ? ' selected' : ''}>Laize ${laize}${note}</option>`;
     })
     .join('');
 
@@ -316,13 +312,12 @@ function renderCompare(message) {
   const rolls = r.nbPlaques > 1 ? ` <span class="muted">(${r.nbPlaques} rouleaux)</span>` : '';
   let statut;
   if (r.nonPlaces > 0) statut = `<span class="ko">${r.nonPlaces} ex. trop large${r.nonPlaces > 1 ? 's' : ''} pour cette laize</span>`;
-  else if (r === best) statut = '<span class="pill">Recommandée · chute la plus faible</span>';
+  else if (r === best) statut = '<span class="pill" title="Chute la plus faible">Recommandée</span>';
   else if (best) statut = `<span class="muted">+${fmt(r.chute - best.chute)} m² de chute par rapport à ${fmt(best.roll.laize / 10, 0)} cm</span>`;
   else statut = '—';
   const kv = [
     ['Laize', laize],
     ['Chute', `<b>${fmt(r.chute)} m²</b>`],
-    ['Coût', r.cout == null ? '—' : fcfa(r.cout)],
     ['Longueur', `${fmt(r.longueur / 1000)} m${rolls}`],
     ['Utilisation', `${fmt(r.utilisation * 100, 1)} %`],
     ['Surface', `${fmt(r.surface)} m²`],
@@ -604,7 +599,7 @@ function bindActions() {
     renderAll();
   });
   $('#btn-add-roll').addEventListener('click', () => {
-    state.rolls.push({ laize: 100, prixMl: null });
+    state.rolls.push({ laize: 100 });
     renderAll();
   });
   $('#btn-exemple').addEventListener('click', () => {

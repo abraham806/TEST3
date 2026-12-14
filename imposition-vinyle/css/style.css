@@ -34,7 +34,7 @@ h2 { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
 /* Mise en page plein écran : l'aperçu occupe toute la page ; les paramètres s'ouvrent dans une fenêtre. */
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; overflow: hidden; }
-.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px; width: 100%; }
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 3fr; gap: 16px; padding: 16px; width: 100%; }
 .viewer { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .side { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .side-scroll { flex: 1; min-height: 0; overflow: auto; margin-right: -8px; padding-right: 8px; }
@@ -63,12 +63,15 @@ select {
 select:hover { border-color: var(--slate-400); }
 select:focus-visible { outline: none; border-color: var(--accent-600); box-shadow: 0 0 0 3px rgb(16 185 129 / 0.2); }
 select:disabled { color: var(--slate-400); cursor: not-allowed; }
-/* fiche de la laize : libellés à gauche, valeurs à droite */
-table.kv { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px; }
-table.kv th, table.kv td { padding: 9px 0; border-bottom: 1px solid var(--slate-100); vertical-align: middle; }
-table.kv th { text-align: left; font-weight: 500; color: var(--slate-500); width: 40%; }
-table.kv td { text-align: right; color: var(--slate-900); font-variant-numeric: tabular-nums; }
-table.kv tr:last-child th, table.kv tr:last-child td { border-bottom: none; }
+/* fiche de la laize : conteneur gris, lignes en gris alternés, libellés à gauche, valeurs à droite */
+table.kv { width: 100%; border-collapse: separate; border-spacing: 0 4px; font-size: 13px; margin-bottom: 16px;
+  background: var(--slate-100); border: 1px solid var(--slate-200); border-radius: 10px; padding: 2px 6px; }
+table.kv th, table.kv td { padding: 8px 10px; vertical-align: middle; }
+table.kv tr:nth-child(odd) th, table.kv tr:nth-child(odd) td { background: #e2e8f0; }
+table.kv tr:nth-child(even) th, table.kv tr:nth-child(even) td { background: var(--slate-50); }
+table.kv th { text-align: left; font-weight: 500; color: var(--slate-500); width: 42%; border-radius: 6px 0 0 6px; }
+table.kv td { text-align: right; color: var(--slate-900); font-variant-numeric: tabular-nums; border-radius: 0 6px 6px 0; }
+table.kv td.empty { text-align: center; border-radius: 6px; }
 table.kv td .pill { white-space: normal; display: inline-block; }
 .pill { font-size: 11px; font-weight: 500; background: var(--accent-50); color: var(--accent-600); border: 1px solid #a7f3d0; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 
@@ -268,3 +271,4 @@ input[type=range]::-moz-range-progress { height: 6px; border-radius: 999px; back
 input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--accent-500); box-shadow: 0 1px 3px rgb(15 23 42 / 0.2); }
 input[type=range]:focus-visible { outline: none; }
 input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgb(16 185 129 / 0.25); }
+.brand-actions button { padding-left: 8px; padding-right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

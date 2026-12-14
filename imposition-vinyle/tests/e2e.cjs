@@ -88,8 +88,8 @@ async function step(name, fn) {
     assert.equal(await page.locator('#laize-select option').count(), 5);
     const sel = await page.$eval('#laize-select', (s) => s.selectedOptions[0].textContent);
     assert.match(sel, /Laize 127 cm .* recommandée/);
-    assert.match(await miniText(), /Recommandée · chute la plus faible/);
-    assert.equal(await page.locator('#mini-table tbody tr').count(), 7, 'une ligne par information');
+    assert.match(await miniText(), /Statut\s+Recommandée/);
+    assert.equal(await page.locator('#mini-table tbody tr').count(), 6, 'une ligne par information');
     assert.match(await miniText(), /^Laize\s+127 cm/);
     assert.equal(await page.locator('#canvas svg g.piece').count(), 111);
     // la laize recommandée est celle qui a la plus petite chute parmi les laizes utilisables
@@ -104,13 +104,13 @@ async function step(name, fn) {
     assert.deepEqual(errors, []);
   });
 
-  await step('Mise en page : aperçu à droite sur la moitié, toute la hauteur ; le reste à gauche', async () => {
+  await step('Mise en page : aperçu à droite sur les ¾, toute la hauteur ; le reste à gauche', async () => {
     const b = await page.evaluate(() => {
       const r = (sel) => document.querySelector(sel).getBoundingClientRect();
       const v = r('.viewer'), s = r('.side');
       return { part: v.width / innerWidth, top: v.top, bottom: innerHeight - v.bottom, vLeft: v.left, sRight: s.right, sTop: s.top };
     });
-    assert.ok(b.part > 0.45 && b.part < 0.52, `part de la largeur : ${b.part}`);
+    assert.ok(b.part > 0.7 && b.part < 0.77, `part de la largeur : ${b.part}`);
     assert.ok(b.top <= 20 && b.bottom <= 20, 'l’aperçu monte jusqu’en haut et descend jusqu’en bas');
     assert.ok(b.sRight <= b.vLeft && b.sTop <= 20, 'colonne de gauche');
     for (const sel of ['h1', '#btn-settings', '#btn-reset', '#laize-select', '#mini-table', '#btn-pdf', '#btn-svg', '#btn-print']) {
@@ -136,7 +136,7 @@ async function step(name, fn) {
     assert.equal(await page.locator('#opt-amorce').count(), 0, 'plus d’amorce');
     assert.equal(await page.locator('[data-k=stockMl]').count(), 0, 'plus de stock');
     const heads = await page.$$eval('#mini-table th', (ths) => ths.map((t) => t.textContent));
-    assert.deepEqual(heads, ['Laize', 'Chute', 'Coût', 'Longueur', 'Utilisation', 'Surface', 'Statut']);
+    assert.deepEqual(heads, ['Laize', 'Chute', 'Longueur', 'Utilisation', 'Surface', 'Statut']);
   });
 
   await step('Tout effacer : états vides, exports désactivés', async () => {
@@ -206,7 +206,7 @@ async function step(name, fn) {
     assert.equal(await pieceRow(2).locator('[data-k=h]').inputValue(), '10.16');
   });
 
-  await step('Rectangle de simulation + laizes avec prix : comparaison et recommandation', async () => {
+  await step('Rectangle de simulation + laizes : comparaison et recommandation', async () => {
     await openSettings();
     await page.click('#btn-add-piece');
     const r = pieceRow(4);
@@ -219,15 +219,15 @@ async function step(name, fn) {
     await page.click('#btn-add-roll');
     const rolls = rows('#table-rolls');
     await rolls.nth(0).locator('[data-k=laize]').fill('30');
-    await rolls.nth(0).locator('[data-k=prixMl]').fill('2000');
     await rolls.nth(1).locator('[data-k=laize]').fill('50');
-    await rolls.nth(1).locator('[data-k=prixMl]').fill('3000');
     assert.equal(await page.locator('label:has(#opt-maxlen)').innerText(), 'Longueur du rouleau (m)');
     await settle();
     await closeSettings();
     assert.equal(await page.locator('#laize-select option').count(), 2);
     assert.match(await page.$eval('#laize-select', (s) => s.selectedOptions[0].textContent), /recommandée/);
-    assert.match(await miniText(), /FCFA/);
+    assert.doesNotMatch(await miniText(), /FCFA/);
+    assert.equal(await page.locator('[data-k=prixMl]').count(), 0, 'plus de prix');
+    assert.doesNotMatch(await page.$eval('#laize-select', (s) => s.textContent), /FCFA/);
     assert.ok((await page.locator('#canvas svg image').count()) >= 5, 'vignettes dans l’aperçu');
   });
 
