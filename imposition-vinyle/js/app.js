@@ -128,9 +128,9 @@ function renderPieces() {
     tr.innerHTML = `
       <td>${lead}</td>
       <td><div class="name-cell"><input type="text" data-k="nom" value="${esc(p.nom)}" aria-label="Nom">${meta}</div></td>
-      <td><input type="number" data-k="w" min="0.1" step="0.1" value="${p.w ?? ''}" aria-label="Largeur en cm"></td>
-      <td><input type="number" data-k="h" min="0.1" step="0.1" value="${p.h ?? ''}" aria-label="Hauteur en cm"></td>
-      <td><input type="number" data-k="qty" min="0" step="1" value="${p.qty ?? ''}" aria-label="Quantité"></td>
+      <td><span class="lbl">Largeur (cm)</span><input type="number" data-k="w" min="0.1" step="0.1" value="${p.w ?? ''}" aria-label="Largeur en cm"></td>
+      <td><span class="lbl">Hauteur (cm)</span><input type="number" data-k="h" min="0.1" step="0.1" value="${p.h ?? ''}" aria-label="Hauteur en cm"></td>
+      <td><span class="lbl">Quantité</span><input type="number" data-k="qty" min="0" step="1" value="${p.qty ?? ''}" aria-label="Quantité"></td>
       <td><button type="button" class="icon" data-act="del" title="Supprimer" aria-label="Supprimer">✕</button></td>`;
     bindRow(tr, p, pieceErrors, () => removePiece(i));
     const lockBtn = tr.querySelector('[data-act=lock]');
@@ -309,12 +309,12 @@ function renderCompare(message) {
               : '<span class="ko">Insuffisant</span>';
       tr.innerHTML = `
         <td>${laize}</td>
+        <td><b>${fmt(r.chute)} m²</b></td>
+        <td>${r.cout == null ? '—' : fcfa(r.cout)}</td>
         <td>${fmt(r.longueur / 1000)} m</td>
+        <td>${fmt(r.utilisation * 100, 1)} %</td>
         <td>${r.nbPlaques}</td>
         <td>${fmt(r.surface)} m²</td>
-        <td>${fmt(r.utilisation * 100, 1)} %</td>
-        <td>${fmt(r.chute)} m²</td>
-        <td>${r.cout == null ? '—' : fcfa(r.cout)}</td>
         <td>${stockCell}</td>`;
     }
     tr.dataset.laize = r.roll.laize / 10;
@@ -368,7 +368,8 @@ function buildSvg(r, forExport = false) {
   const zoom = forExport ? 1 : Number($('#zoom').value) || 1;
   const { margeLaterale: marge, amorce } = currentOpts();
   const laize = r.roll.laize;
-  const scale = (560 / laize) * zoom; // px par mm
+  const avail = forExport ? 560 : Math.max(240, ($('#canvas').clientWidth || 600) - 34 - 50);
+  const scale = (avail / laize) * zoom; // px par mm, l'aperçu remplit la largeur disponible
   const ruler = 34;
   const binGap = 40;
   const bins = r.pack.bins.map((b) => ({ ...b, drawLen: b.length + amorce }));
@@ -652,6 +653,23 @@ function bindActions() {
   });
 
   $('#zoom').addEventListener('input', renderViewer);
+  const setWidth = (w) => {
+    $('.layout').dataset.width = w;
+    document.querySelectorAll('[data-width]').forEach((b) => b.tagName === 'BUTTON' && b.setAttribute('aria-pressed', String(b.dataset.width === w)));
+    state.opts.largeur = w;
+    save();
+  };
+  document.querySelectorAll('button[data-width]').forEach((b) => b.addEventListener('click', () => setWidth(b.dataset.width)));
+  setWidth(state.opts.largeur === 'half' ? 'half' : 'three');
+  let lastW = 0;
+  const canvasObserver = new ResizeObserver(() => {
+    const w = $('#canvas').clientWidth;
+    if (Math.abs(w - lastW) > 4) {
+      lastW = w;
+      renderViewer();
+    }
+  });
+  canvasObserver.observe($('#canvas'));
   $('#btn-print').addEventListener('click', () => window.print());
   $('#btn-pdf').addEventListener('click', exportPdf);
   $('#btn-svg').addEventListener('click', () => {

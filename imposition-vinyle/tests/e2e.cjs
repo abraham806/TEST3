@@ -77,11 +77,34 @@ async function step(name, fn) {
     assert.equal(await best.getAttribute('data-laize'), '127');
     assert.match(await page.locator('#critere').innerText(), /chute la plus faible/);
     // la laize recommandée est celle qui a la plus petite chute parmi les laizes utilisables
-    const chutes = await page.$$eval('#table-compare tbody tr:not(.disabled)', (trs) => trs.map((tr) => [tr.dataset.laize, parseFloat(tr.cells[5].innerText.replace(',', '.'))]));
+    const chutes = await page.$$eval('#table-compare tbody tr:not(.disabled)', (trs) => trs.map((tr) => [tr.dataset.laize, parseFloat(tr.cells[1].innerText.replace(',', '.'))]));
     const min = Math.min(...chutes.map((c) => c[1]));
     assert.equal(chutes.find((c) => c[0] === '127')[1], min);
     assert.equal(await page.locator('#canvas svg g.piece').count(), 111);
     assert.deepEqual(errors, []);
+  });
+
+  await step('Mise en page : aperçu sur toute la hauteur, ¾ puis ½ de la largeur', async () => {
+    const box = async () => page.evaluate(() => {
+      const v = document.querySelector('.viewer').getBoundingClientRect();
+      return { w: v.width / innerWidth, bottom: innerHeight - v.bottom, top: v.top };
+    });
+    let b = await box();
+    assert.ok(b.w > 0.65 && b.w < 0.8, `largeur ¾ : ${b.w}`);
+    assert.ok(b.bottom <= 20, 'jusqu’en bas de l’écran');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true, 'la page ne défile pas, seule la colonne de gauche défile');
+    const svgW1 = Number(await page.locator('#canvas svg').getAttribute('width'));
+    await page.click('button[data-width=half]');
+    await settle();
+    b = await box();
+    assert.ok(b.w > 0.45 && b.w < 0.52, `largeur ½ : ${b.w}`);
+    const svgW2 = Number(await page.locator('#canvas svg').getAttribute('width'));
+    assert.ok(svgW2 < svgW1, 'le plan s’adapte à la largeur');
+    await page.reload();
+    await ready();
+    assert.equal(await page.getAttribute('.layout', 'data-width'), 'half', 'choix mémorisé');
+    await page.click('button[data-width=three]');
+    await settle();
   });
 
   await step('Tout effacer : états vides, exports désactivés', async () => {
@@ -242,7 +265,7 @@ async function step(name, fn) {
   await step('Longueur max de plaque : plusieurs plaques et plusieurs pages PDF', async () => {
     await page.fill('#opt-maxlen', '0.3');
     await settle();
-    const plaques = Number(await page.locator('#table-compare tr[data-laize="50"] td').nth(2).innerText());
+    const plaques = Number(await page.locator('#table-compare tr[data-laize="50"] td').nth(5).innerText());
     assert.ok(plaques >= 2, `plaques=${plaques}`);
     const p = await download(() => page.click('#btn-pdf'));
     const doc = await PDFLib.PDFDocument.load(fs.readFileSync(p));

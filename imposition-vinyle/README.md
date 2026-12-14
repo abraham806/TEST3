@@ -9,7 +9,7 @@ Application web (HTML/JS statique, sans étape de build) qui place plusieurs fic
 - **Laizes en stock** avec prix au mètre linéaire (FCFA) et stock restant, facultatifs.
 - **Réglages** : espacement, marges latérales, amorce, longueur max par plaque, rotation à 90°.
 - **Comparaison** par laize : longueur, nombre de plaques, surface, taux d'utilisation, chute, coût, stock. La laize recommandée est celle qui laisse **la plus petite surface de chute** ; à chute égale (moins de 0,01 m² d'écart), la moins chère, puis la plus courte. Les laizes trop étroites ou en stock insuffisant sont écartées.
-- **Aperçu** du rouleau avec règles, marges, amorce, vignettes et zoom.
+- **Aperçu** du rouleau sur toute la hauteur de l'écran, sur ¾ ou ½ de la largeur (réglages dans la colonne de gauche), avec règles, marges, amorce, vignettes et zoom.
 - **Export PDF d'impression** : une page par plaque, au format laize × longueur, fichiers d'origine intégrés en vectoriel (PDF) ou en image (PNG/JPG, SVG rendu à 300 dpi), contour de découpe facultatif en ton direct `CutContour` (magenta, 0,25 pt) pour les imprimantes-découpeuses. Une plaque ne peut pas dépasser 5,08 m (limite du format PDF).
 - **Plan** exportable en SVG ou imprimable.
 - **Sauvegarde** automatique dans le navigateur (saisie et fichiers), et projet complet enregistrable/réouvrable en `.json`.
@@ -29,7 +29,7 @@ cd imposition-vinyle
 npm install
 npx playwright install chromium
 npm test             # moteur d'emboîtement et export PDF
-npm run test:e2e     # parcours complet dans Chromium (24 scénarios)
+npm run test:e2e     # parcours complet dans Chromium (25 scénarios)
 ```
 
 ## Organisation

@@ -26,7 +26,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <main class="layout">
+  <main class="layout" data-width="three">
     <aside class="panel">
       <section class="card">
         <div class="card-head">
@@ -70,10 +70,7 @@
           <label class="check"><input type="checkbox" id="opt-rotate"> Autoriser la rotation à 90°</label>
         </div>
       </section>
-    </aside>
-
-    <section class="results">
-      <div class="card">
+      <section class="card">
         <div class="card-head">
           <h2>Comparaison des laizes</h2>
           <span class="badge" id="critere"></span>
@@ -82,32 +79,38 @@
           <table class="grid compare" id="table-compare">
             <thead>
               <tr>
-                <th>Laize</th><th>Longueur</th><th>Plaques</th><th>Surface</th>
-                <th>Utilisation</th><th>Chute</th><th>Coût</th><th>Stock</th>
+                <th>Laize</th><th>Chute</th><th>Coût</th><th>Longueur</th>
+                <th>Utilisation</th><th>Plaques</th><th>Surface</th><th>Stock</th>
               </tr>
             </thead>
             <tbody></tbody>
           </table>
         </div>
         <p class="hint">Cliquez sur une ligne pour afficher son imposition.</p>
-      </div>
+      </section>
+    </aside>
 
-      <div class="card viewer">
-        <div class="card-head">
-          <h2 id="viewer-title">Aperçu du rouleau</h2>
+    <section class="card viewer">
+      <div class="card-head">
+        <h2 id="viewer-title">Aperçu du rouleau</h2>
+        <div class="viewer-tools">
+          <div class="seg" role="group" aria-label="Largeur de l'aperçu">
+            <button type="button" class="ghost small" data-width="half" aria-pressed="false">½ page</button>
+            <button type="button" class="ghost small" data-width="three" aria-pressed="true">¾ page</button>
+          </div>
           <label class="zoom">Zoom <input type="range" id="zoom" min="0.5" max="4" step="0.1" value="1"></label>
         </div>
-        <div id="summary" class="summary"></div>
-        <div class="export-bar">
-          <button type="button" id="btn-pdf">Exporter le PDF d'impression</button>
-          <label class="check"><input type="checkbox" id="opt-cut" checked> Contour de découpe (CutContour)</label>
-          <span class="spacer"></span>
-          <button type="button" id="btn-svg" class="small ghost">Exporter le plan SVG</button>
-          <button type="button" id="btn-print" class="small ghost">Imprimer le plan</button>
-        </div>
-        <div id="legend" class="legend"></div>
-        <div id="canvas" class="canvas"></div>
       </div>
+      <div id="summary" class="summary"></div>
+      <div class="export-bar">
+        <button type="button" id="btn-pdf">Exporter le PDF d'impression</button>
+        <label class="check"><input type="checkbox" id="opt-cut" checked> Contour de découpe (CutContour)</label>
+        <span class="spacer"></span>
+        <button type="button" id="btn-svg" class="small ghost">Exporter le plan SVG</button>
+        <button type="button" id="btn-print" class="small ghost">Imprimer le plan</button>
+      </div>
+      <div id="legend" class="legend"></div>
+      <div id="canvas" class="canvas"></div>
     </section>
   </main>
 
