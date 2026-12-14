@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Imposition vinyle · simulateur de laizes</title>
+  <meta name="claude:search" content="Logiciel web d'imposition sur rouleau de vinyle, au style minimaliste. On importe des fichiers PDF, PNG, JPG ou SVG ou des rectangles de simulation, on saisit les laizes de vinyle, et l'outil compare longueur, chute et coût pour recommander la laize la plus économique. Aperçu du rouleau et export du PDF d'impression avec contour de découpe, type logiciel de nesting.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <main class="layout">
+    <aside class="card side" aria-label="Projet, laize et export">
+      <div class="side-scroll">
+      <header class="brand">
+        <div>
+          <h1>Imposition vinyle</h1>
+          <p class="sub">Placez vos fichiers sur le rouleau et trouvez la laize la plus économique.</p>
+        </div>
+        <div class="brand-actions">
+          <button type="button" id="btn-settings">Paramètres</button>
+          <button type="button" id="btn-project-export" class="ghost">Enregistrer le projet</button>
+          <button type="button" id="btn-project-import" class="ghost">Ouvrir un projet</button>
+          <input type="file" id="input-project" accept=".json,application/json" hidden>
+          <button type="button" id="btn-exemple" class="ghost">Charger un exemple</button>
+          <button type="button" id="btn-reset" class="ghost">Tout effacer</button>
+        </div>
+      </header>
+      <div class="side-head">
+        <h2>Laize affichée</h2>
+        <select id="laize-select" aria-label="Laize affichée"></select>
+      </div>
+      <table class="kv" id="mini-table">
+        <tbody></tbody>
+      </table>
+      <div id="legend" class="legend"></div>
+      </div>
+      <div class="side-foot">
+        <button type="button" id="btn-pdf">Exporter le PDF d'impression</button>
+        <div class="side-foot-row">
+          <button type="button" id="btn-svg" class="small ghost">Exporter le plan SVG</button>
+          <button type="button" id="btn-print" class="small ghost">Imprimer le plan</button>
+        </div>
+      </div>
+    </aside>
+    <section class="card viewer">
+      <div class="viewer-head">
+        <h2 id="viewer-title">Aperçu du rouleau</h2>
+        <div class="viewer-tools">
+          <div class="zoom" role="group" aria-label="Zoom de l'aperçu">
+            <button type="button" class="zbtn" id="zoom-out" aria-label="Dézoomer">−</button>
+            <input type="range" id="zoom" min="0.5" max="4" step="0.05" value="1" aria-label="Zoom">
+            <button type="button" class="zbtn" id="zoom-in" aria-label="Zoomer">+</button>
+            <output id="zoom-val">100 %</output>
+          </div>
+        </div>
+      </div>
+      <div id="canvas" class="canvas"></div>
+    </section>
+  </main>
+
+  <dialog id="settings" class="settings" aria-labelledby="settings-title">
+    <div class="settings-head">
+      <h2 id="settings-title">Paramètres</h2>
+      <p class="hint">Les modifications s'appliquent tout de suite à l'aperçu.</p>
+      <button type="button" class="icon close" id="btn-settings-close" aria-label="Fermer">✕</button>
+    </div>
+    <div class="settings-body">
+        <section class="card">
+          <div class="card-head">
+            <h2>Fichiers à imprimer</h2>
+            <div class="head-actions">
+              <button type="button" id="btn-import" class="small ghost">Importer des fichiers</button>
+              <button type="button" id="btn-add-piece" class="small">+ Rectangle</button>
+            </div>
+          </div>
+          <input type="file" id="input-files" multiple hidden>
+          <div id="dropzone" class="dropzone">
+            Déposez vos fichiers PDF, PNG, JPG ou SVG ici, ou ajoutez un rectangle pour simuler un format.
+          </div>
+          <div id="import-errors" class="import-errors" hidden></div>
+          <table class="grid" id="table-pieces">
+            <thead><tr><th></th><th>Nom</th><th>L (cm)</th><th>H (cm)</th><th>Qté</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="total" id="pieces-total"></p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Laizes de vinyle</h2>
+            <button type="button" id="btn-add-roll" class="small">+ Ajouter</button>
+          </div>
+          <table class="grid" id="table-rolls">
+            <thead><tr><th>Laize (cm)</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h2>Réglages d'impression</h2>
+          <div class="form-grid">
+            <label>Espacement entre fichiers (mm)<input type="number" id="opt-gap" min="0" step="1"></label>
+            <label>Marge latérale de chaque côté (mm)<input type="number" id="opt-marge" min="0" step="1"></label>
+            <label>Longueur du rouleau (m)<input type="number" id="opt-maxlen" min="0" step="0.5" placeholder="non limitée"></label>
+            <label class="check"><input type="checkbox" id="opt-rotate"> Autoriser la rotation à 90°</label>
+          </div>
+        </section>
+    </div>
+    <div class="settings-foot">
+      <span class="total" id="settings-summary"></span>
+      <button type="button" id="btn-settings-done">Voir l'aperçu</button>
+    </div>
+  </dialog>
+
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
